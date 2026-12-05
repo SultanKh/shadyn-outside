@@ -1,0 +1,158 @@
+@layer reset, theme, base, components, utilities;
+
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+/*
+ * Outside With Shadyn: independent brand token layer.
+ * Minimal dark theme. Hairline rules, no offset shadows, no boxes inside boxes.
+ */
+@theme {
+  --color-navy: #26343d;
+  --color-ocean: #234c65;
+  --color-steel: #638ba3;
+  --color-mist: #b7cfd9;
+  --color-sand: #e9e0d1;
+  --color-ivory: #f6f4ef;
+  --color-clay: #d47a55;
+
+  --font-display: "Times New Roman", Times, Georgia, serif;
+  --font-body: "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Roboto", "Helvetica Neue", Arial, sans-serif;
+
+  --spacing: 0.25rem;
+}
+
+:root {
+  --page-gutter: clamp(1.5rem, 6vw, 6rem);
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background-color: #26343d;
+    color: #f6f4ef;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    margin: 0;
+    background-color: #26343d;
+    color: #f6f4ef;
+    font-family: var(--font-body);
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: #d47a55;
+    color: #26343d;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    color: inherit;
+  }
+}
+
+/* Display face: Times New Roman, regular weight, generous enough to read. */
+.face-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.06;
+}
+
+/* Small labels: readable sans, uppercase, spaced out. Never below 11px. */
+.face-mono {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-size: 0.7rem;
+  line-height: 1.45;
+}
+
+.hairline {
+  border-top: 1px solid rgba(183, 207, 217, 0.22);
+}
+
+.quiet-link {
+  border-bottom: 1px solid rgba(183, 207, 217, 0.35);
+  padding-bottom: 2px;
+  transition: border-color 200ms ease, color 200ms ease;
+}
+
+.quiet-link:hover {
+  border-color: #d47a55;
+  color: #f6f4ef;
+}
+
+/* Trip photos share one film grade so the galleries read as one set. */
+.photo-grade {
+  filter: saturate(0.94) contrast(1.06) brightness(0.96);
+}
+
+/* Date ribbon: a bold clay band cut with a swallowtail end, pinned on the photo. */
+.date-ribbon {
+  display: inline-block;
+  background: #d47a55;
+  color: #26343d;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 0.7rem 1.5rem 0.7rem 1.05rem;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+}
+
+/* Trip photo slide deck: the track is moved by state, arrows included. */
+.deck-track {
+  transition: transform 900ms cubic-bezier(0.76, 0, 0.24, 1);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .deck-track {
+    transition: none;
+  }
+}
+
+/* Hero type: two tracks ease apart slightly as the page is scrolled. */
+.hero-track-a {
+  transform: translate3d(calc(var(--hero-shear, 0) * -1px), 0, 0);
+}
+
+.hero-track-b {
+  transform: translate3d(calc(var(--hero-shear, 0) * 1px), 0, 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .hero-track-a,
+  .hero-track-b {
+    transform: none !important;
+  }
+}

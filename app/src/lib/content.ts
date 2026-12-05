@@ -1,0 +1,203 @@
+import { z } from "zod";
+
+// Starting copy for the homepage. The same sentences are seeded by
+// migrations/0002_site_content.sql. Public pages read the database, and fall
+// back to this list only when that database is unreachable.
+
+export const sectionIds = ["hero", "unique", "guide", "memories", "upcoming"] as const;
+
+export type SectionId = (typeof sectionIds)[number];
+
+export type SiteSection = {
+  id: SectionId;
+  sortOrder: number;
+  label: string;
+  title: string;
+  titleSecondary: string;
+  body: string;
+  kicker: string;
+  caption: string;
+  captionSecondary: string;
+  ctaLabel: string;
+  ctaHref: string;
+  imageUrl: string;
+  imageAlt: string;
+  videoUrl: string;
+};
+
+export const defaultSections: SiteSection[] = [
+  {
+    id: "hero",
+    sortOrder: 0,
+    label: "Hero",
+    title: "Outside",
+    titleSecondary: "With Shadyn",
+    body: "Guided hikes in South Africa and the Swiss Alps. Eight people, long days, no bus tours.",
+    kicker: "",
+    caption: "",
+    captionSecondary: "",
+    ctaLabel: "See upcoming trips",
+    ctaHref: "/upcoming-trips",
+    imageUrl: "/assets/hero-still.jpg",
+    imageAlt: "Two hikers on a cliff path above a rough sea",
+    videoUrl: "/assets/hero-loop.mp4",
+  },
+  {
+    id: "unique",
+    sortOrder: 1,
+    label: "Unique destination",
+    title: "Unique Destination",
+    titleSecondary: "",
+    body: "Somewhere the buses cannot reach. Shadyn walks the line months before you arrive, and only runs it when the route is right.",
+    kicker: "",
+    caption: "",
+    captionSecondary: "",
+    ctaLabel: "",
+    ctaHref: "",
+    imageUrl: "/assets/unique-destination.jpg",
+    imageAlt: "Remote slot canyon opening onto a still glacial lake",
+    videoUrl: "",
+  },
+  {
+    id: "guide",
+    sortOrder: 2,
+    label: "With a guide",
+    title: "With A Guide",
+    titleSecondary: "",
+    body: "Every trip is led by Shadyn. He knows where the water is, when the weather turns, and which pass to skip when the cloud comes down.",
+    kicker: "",
+    caption: "",
+    captionSecondary: "",
+    ctaLabel: "",
+    ctaHref: "",
+    imageUrl: "/assets/with-a-guide.jpg",
+    imageAlt: "Shadyn pointing out the route to two hikers on a ridge",
+    videoUrl: "",
+  },
+  {
+    id: "memories",
+    sortOrder: 3,
+    label: "Life time memories",
+    title: "Life Time Memories",
+    titleSecondary: "",
+    body: "",
+    kicker: "Dinner at altitude, not the summit photo",
+    caption: "Camp above the valley, Dolomites",
+    captionSecondary: "Nobody photographs the summit",
+    ctaLabel: "",
+    ctaHref: "",
+    imageUrl: "/assets/lifetime-memories.jpg",
+    imageAlt: "Hikers sharing dinner from a stove at dusk above a valley",
+    videoUrl: "",
+  },
+  {
+    id: "upcoming",
+    sortOrder: 4,
+    label: "Upcoming trips",
+    title: "Upcoming Trips",
+    titleSecondary: "",
+    body: "",
+    kicker: "Patagonia, Iceland, Dolomites, 2027",
+    caption: "",
+    captionSecondary: "",
+    ctaLabel: "Upcoming trips",
+    ctaHref: "/upcoming-trips",
+    imageUrl: "",
+    imageAlt: "",
+    videoUrl: "",
+  },
+];
+
+export function sectionById(sections: SiteSection[], id: SectionId): SiteSection {
+  return sections.find((section) => section.id === id) ?? defaultSections.find((section) => section.id === id)!;
+}
+
+// Empty is allowed. A site path or an http(s) URL is allowed. Anything else is rejected.
+export function safeAssetUrl(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return "";
+  if (
+    trimmed.startsWith("/") &&
+    !trimmed.startsWith("//") &&
+    !trimmed.includes("\\") &&
+    !trimmed.includes("\n") &&
+    !trimmed.includes(" ")
+  ) {
+    return trimmed;
+  }
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol === "https:" || url.protocol === "http:") return url.toString();
+  } catch {
+    return null;
+  }
+  return null;
+}
+
+export const sectionInputSchema = z.object({
+  id: z.enum(sectionIds),
+  title: z.string().max(180),
+  titleSecondary: z.string().max(180),
+  body: z.string().max(1200),
+  kicker: z.string().max(240),
+  caption: z.string().max(240),
+  captionSecondary: z.string().max(240),
+  ctaLabel: z.string().max(80),
+  ctaHref: z.string().max(200),
+  imageUrl: z.string().max(500),
+  imageAlt: z.string().max(240),
+  videoUrl: z.string().max(500),
+});
+
+export type SectionInput = z.infer<typeof sectionInputSchema>;
+
+export const tripPhotoSchema = z.object({
+  src: z.string().max(500),
+  alt: z.string().max(240),
+});
+
+export const tripInputSchema = z.object({
+  id: z.string().max(40),
+  name: z.string().max(80),
+  route: z.string().max(120),
+  dates: z.string().max(80),
+  destination: z.string().max(160),
+  summary: z.string().max(800),
+  includedText: z.string().max(4000),
+  notIncludedText: z.string().max(4000),
+  specsText: z.string().max(2000),
+  photos: z.array(tripPhotoSchema).max(12),
+  creating: z.boolean(),
+});
+
+export type TripInput = z.infer<typeof tripInputSchema>;
+
+export type StorageKind = "remote" | "local" | "none";
+
+export function linesFromText(value: string): string[] {
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+export function specsFromText(
+  value: string,
+): { label: string; value: string }[] | null {
+  const lines = linesFromText(value);
+  if (lines.length > 8) return null;
+  const specs: { label: string; value: string }[] = [];
+  for (const line of lines) {
+    const splitAt = line.indexOf("|");
+    if (splitAt <= 0) return null;
+    const label = line.slice(0, splitAt).trim();
+    const specValue = line.slice(splitAt + 1).trim();
+    if (!label || !specValue || label.length > 40 || specValue.length > 80) return null;
+    specs.push({ label, value: specValue });
+  }
+  return specs;
+}
+
+export function specsToText(specs: { label: string; value: string }[]): string {
+  return specs.map((spec) => `${spec.label} | ${spec.value}`).join("\n");
+}

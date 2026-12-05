@@ -1,0 +1,27 @@
+{
+  "name": "Outside With Shadyn",
+  "short_name": "Shadyn",
+  "description": "Guided hikes in South Africa and the Swiss Alps.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#26343D",
+  "theme_color": "#26343D",
+  "icons": [
+    {
+      "src": "/assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
