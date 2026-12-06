@@ -2,6 +2,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
+import type { Plugin } from "vite";
 import {
   higgsfieldDesignInspectorVitePlugin,
   higgsfieldDesignSourceBabelPlugin,
@@ -16,6 +17,19 @@ import { fileURLToPath } from "node:url";
 // registry, so we redirect every `@higgsfield-ai/icons/*` import to a Material
 // Symbols shim instead (see src/lib/quanta-material-icons.ts). tsconfig.json has
 // the matching `paths` entry so type-checking resolves it too.
+function mediaDevPlugin(): Plugin {
+  return {
+    name: "shadyn-media",
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        const path = (req.url ?? "").split("?")[0];
+        if (/^\/media\/[a-f0-9]{32}$/.test(path)) delete req.headers["sec-fetch-dest"];
+        next();
+      });
+    },
+  };
+}
+
 const QUANTA_ICONS_SHIM = fileURLToPath(
   new URL("./src/lib/quanta-material-icons.ts", import.meta.url),
 );
@@ -28,6 +42,9 @@ export default defineConfig(({ mode }) => {
       alias: [{ find: /^@higgsfield-ai\/icons(\/.*)?$/, replacement: QUANTA_ICONS_SHIM }],
     },
     plugins: [
+      // Nitro's dev server skips image requests. Dropping this header lets
+      // /media/:id through, so an uploaded photo can show in an <img>.
+      mediaDevPlugin(),
       // Material Symbols SVGs (the app icon set) import as React components via
       // `?react`. `icon: true` sizes them 1em; fill is forced to currentColor so
       // they color like text (the raw SVGs have no fill attribute). Keep the

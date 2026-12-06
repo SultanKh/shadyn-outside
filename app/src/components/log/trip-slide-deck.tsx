@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 
+import { NextArrow } from "./photo-slide";
+
 type SlideImage = { src: string; alt: string };
 
 /**
@@ -92,19 +94,9 @@ export function TripSlideDeck({
           </span>
         </h2>
 
-        <button
-          type="button"
-          aria-label="Next photo"
-          onClick={(event) => {
-            event.stopPropagation();
-            setIndex((current) => (current + 1) % count);
-          }}
-          className="pointer-events-auto absolute right-4 top-1/2 z-10 grid h-12 w-12 -translate-y-1/2 place-items-center rounded-full border border-clay bg-clay text-navy transition-colors duration-200 hover:border-ivory hover:bg-ivory hover:text-clay focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ivory md:right-6"
-        >
-          <span aria-hidden className="text-lg leading-none">
-            {"\u2192"}
-          </span>
-        </button>
+        {count > 1 ? (
+          <NextArrow onClick={() => setIndex((current) => (current + 1) % count)} />
+        ) : null}
       </div>
 
       <div className="mt-3 flex items-baseline justify-between gap-4">

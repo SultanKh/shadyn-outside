@@ -1,0 +1,487 @@
+import { useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "@tanstack/react-router";
+
+import { saveHomepageSection } from "../../lib/api/content.functions";
+import { safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
+import { PhotoSet, type EditablePhoto } from "./photo-set";
+import { PhotoSlide } from "./photo-slide";
+
+// Homepage blocks drawn like the public page. The words are edited in place.
+// The link path is not shown; the saved path is sent back unchanged.
+
+type TextKey =
+  | "title"
+  | "titleSecondary"
+  | "body"
+  | "kicker"
+  | "caption"
+  | "captionSecondary"
+  | "ctaLabel"
+  | "imageUrl"
+  | "imageAlt"
+  | "videoUrl";
+
+const saveButtonClass =
+  "face-mono bg-ivory px-5 py-2.5 text-navy transition-colors hover:bg-clay disabled:opacity-60";
+
+const mediaFieldClass =
+  "w-full border-b border-mist/40 bg-transparent py-2 text-ivory outline-none transition-colors focus:border-ivory";
+
+export function HomepageEditor({ sections }: { sections: SiteSection[] }) {
+  return (
+    <div className="-mx-[var(--page-gutter)] mt-8">
+      {sections.map((section) => (
+        <HomepageSection key={section.id} section={section} />
+      ))}
+    </div>
+  );
+}
+
+function HomepageSection({ section }: { section: SiteSection }) {
+  const router = useRouter();
+  const [draft, setDraft] = useState(section);
+  const [photos, setPhotos] = useState<EditablePhoto[]>(() => sectionPhotos(section));
+  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  const [error, setError] = useState<string | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+
+  function setField(key: TextKey, value: string) {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setStatus("idle");
+  }
+
+  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setStatus("saving");
+    setError(null);
+    try {
+      const result = await saveHomepageSection({
+        data: {
+          id: draft.id,
+          title: draft.title,
+          titleSecondary: draft.titleSecondary,
+          body: draft.body,
+          kicker: draft.kicker,
+          caption: draft.caption,
+          captionSecondary: draft.captionSecondary,
+          ctaLabel: draft.ctaLabel,
+          ctaHref: draft.ctaHref,
+          imageUrl: photos[0]?.src ?? "",
+          imageAlt: photos[0]?.alt || draft.imageAlt,
+          videoUrl: draft.videoUrl,
+          photos: photos.slice(0, draft.id === "hero" ? 1 : 3),
+        },
+      });
+      if (!result.ok) {
+        setError(result.error);
+        setStatus("error");
+        return;
+      }
+      setStatus("saved");
+      await router.invalidate();
+    } catch {
+      setError("That did not save. Try it once more.");
+      setStatus("error");
+    }
+  }
+
+  return (
+    <form onSubmit={onSubmit} id={`section-${section.id}`}>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-mist/30 bg-ocean/45 px-[var(--page-gutter)] py-3">
+        <p className="face-mono text-ivory">{section.label}</p>
+        <div className="ml-auto flex flex-wrap items-center gap-5">
+          <button type="submit" disabled={status === "saving"} className={saveButtonClass}>
+            {status === "saving" ? "Saving" : status === "saved" ? "Saved" : "Save this section"}
+          </button>
+          <button
+            type="button"
+            aria-expanded={photoOpen}
+            onClick={() => setPhotoOpen((open) => !open)}
+            className="face-mono text-ivory hover:text-sand"
+          >
+            {photoOpen ? "Close" : "Edit"}
+          </button>
+        </div>
+      </div>
+      {error ? (
+        <p role="alert" className="border-l-2 border-sand bg-navy px-[var(--page-gutter)] py-3 text-[0.95rem] text-sand">
+          {error}
+        </p>
+      ) : null}
+      {photoOpen ? (
+        <PhotoFields
+          draft={draft}
+          photos={photos}
+          setField={setField}
+          onPhotos={(next) => {
+            setPhotos(next);
+            setStatus("idle");
+          }}
+        />
+      ) : null}
+      <SectionVisual draft={draft} photos={photos} setField={setField} />
+    </form>
+  );
+}
+
+function PhotoFields({
+  draft,
+  photos,
+  setField,
+  onPhotos,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+  onPhotos: (photos: EditablePhoto[]) => void;
+}) {
+  const max = draft.id === "hero" ? 1 : 3;
+
+  return (
+    <div className="border-b border-mist/25 bg-navy px-[var(--page-gutter)] py-5">
+      <PhotoSet photos={photos} max={max} onChange={onPhotos} />
+      {draft.id === "hero" ? (
+        <label className="mt-5 flex flex-col gap-1">
+          <span className="face-mono text-mist">Film loop</span>
+          <input
+            value={draft.videoUrl}
+            autoComplete="off"
+            onChange={(event) => setField("videoUrl", event.target.value)}
+            className={mediaFieldClass}
+          />
+        </label>
+      ) : null}
+    </div>
+  );
+}
+
+function SectionVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+  switch (draft.id) {
+    case "hero":
+      return <HeroVisual draft={draft} photos={photos} setField={setField} />;
+    case "unique":
+      return <UniqueVisual draft={draft} photos={photos} setField={setField} />;
+    case "guide":
+      return <GuideVisual draft={draft} photos={photos} setField={setField} />;
+    case "memories":
+      return <MemoriesVisual draft={draft} photos={photos} setField={setField} />;
+    case "upcoming":
+      return <UpcomingVisual draft={draft} photos={photos} setField={setField} />;
+    default:
+      return null;
+  }
+}
+
+function HeroVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+  const video = safeAssetUrl(draft.videoUrl) || "";
+  const poster = safeAssetUrl(photos[0]?.src ?? "") || "";
+
+  return (
+    <section className="relative isolate flex min-h-[88dvh] flex-col justify-end overflow-hidden bg-navy pb-16 pt-24">
+      {video ? (
+        <video
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
+          src={video}
+          poster={poster || undefined}
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+        />
+      ) : poster ? (
+        <img src={poster} alt={draft.imageAlt} className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90" />
+      ) : null}
+      <div className="absolute inset-0 -z-10 bg-navy/40" aria-hidden />
+      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-navy/60" aria-hidden />
+
+      <div className="px-[var(--page-gutter)]">
+        <h2 className="face-display text-ivory">
+          <FitText
+            label="Title, first line"
+            value={draft.title}
+            onChange={(value) => setField("title", value)}
+            singleLine
+            className="w-full text-[clamp(2.4rem,8.4vw,7.2rem)] text-ivory"
+          />
+          <FitText
+            label="Title, second line"
+            value={draft.titleSecondary}
+            onChange={(value) => setField("titleSecondary", value)}
+            singleLine
+            className="w-full text-[clamp(2.4rem,8.4vw,7.2rem)] text-ivory"
+          />
+        </h2>
+        <div className="mt-10 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between">
+          <FitText
+            label="Line under the title"
+            value={draft.body}
+            onChange={(value) => setField("body", value)}
+            rows={3}
+            className="w-full max-w-[38ch] text-[1.0625rem] leading-relaxed text-mist"
+          />
+          <div className="inline-flex w-fit items-center gap-3">
+            <FitText
+              label="Link text"
+              value={draft.ctaLabel}
+              onChange={(value) => setField("ctaLabel", value)}
+              singleLine
+              fitWidth
+              className="quiet-link face-mono text-[0.72rem] text-ivory"
+            />
+            <span aria-hidden className="block h-px w-8 bg-mist/50" />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function UniqueVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+  return (
+    <section className="relative isolate flex min-h-[80dvh] flex-col justify-end overflow-hidden bg-navy">
+      <PhotoSlide images={photos} className="absolute inset-0" imgClassName="h-full w-full object-cover" />
+      <div className="pointer-events-none absolute inset-0 bg-navy/35" aria-hidden />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-navy/70" aria-hidden />
+      <div className="pointer-events-none relative z-10 px-[var(--page-gutter)] pb-16 pt-40 [&_textarea]:pointer-events-auto">
+        <FitText
+          label="Title"
+          value={draft.title}
+          onChange={(value) => setField("title", value)}
+          singleLine
+          className="face-display w-full text-[clamp(2.2rem,6.4vw,5rem)] text-ivory"
+        />
+        <FitText
+          label="Text"
+          value={draft.body}
+          onChange={(value) => setField("body", value)}
+          rows={3}
+          className="mt-6 w-full max-w-[46ch] text-mist"
+        />
+      </div>
+    </section>
+  );
+}
+
+function GuideVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+
+  return (
+    <section className="bg-navy px-[var(--page-gutter)] py-24 md:py-32">
+      <figure className="mx-auto max-w-[900px]">
+        <div className="border border-mist/25 bg-ivory p-2 md:p-3">
+          <PhotoSlide
+            images={photos}
+            className="bg-ocean"
+            imgClassName="aspect-[4/5] w-full object-cover sm:aspect-[4/3] md:aspect-[16/10]"
+          >
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-navy/60" aria-hidden />
+            <div className="absolute bottom-5 left-5 right-5 md:bottom-7 md:left-7 md:right-7">
+              <FitText
+                label="Title"
+                value={draft.title}
+                onChange={(value) => setField("title", value)}
+                singleLine
+                className="face-display w-full text-[clamp(1.9rem,4.6vw,3.4rem)] text-ivory"
+              />
+            </div>
+          </PhotoSlide>
+        </div>
+        <FitText
+          label="Caption"
+          value={draft.body}
+          onChange={(value) => setField("body", value)}
+          rows={3}
+          className="mt-8 w-full max-w-[56ch] text-mist md:mt-10"
+        />
+      </figure>
+    </section>
+  );
+}
+
+function MemoriesVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+
+  return (
+    <section className="bg-navy pb-4 pt-24 md:pt-32">
+      <div className="flex flex-col gap-5 px-[var(--page-gutter)] md:flex-row md:items-end md:justify-between">
+        <FitText
+          label="Title"
+          value={draft.title}
+          onChange={(value) => setField("title", value)}
+          singleLine
+          className="face-display w-full text-[clamp(2.1rem,5.6vw,4.2rem)] text-ivory md:flex-1"
+        />
+        <FitText
+          label="Note beside the title"
+          value={draft.kicker}
+          onChange={(value) => setField("kicker", value)}
+          rows={2}
+          className="face-mono w-full max-w-[30ch] text-steel"
+        />
+      </div>
+      <figure className="mt-12 md:mt-16">
+        <PhotoSlide images={photos} imgClassName="aspect-[3/2] w-full object-cover md:aspect-[21/9]" />
+        <div className="hairline mx-[var(--page-gutter)] flex flex-col gap-2 pt-4 text-[0.95rem] text-mist sm:flex-row sm:justify-between">
+          <FitText
+            label="Caption"
+            value={draft.caption}
+            onChange={(value) => setField("caption", value)}
+            singleLine
+            className="w-full text-[0.95rem] text-mist sm:flex-1"
+          />
+          <FitText
+            label="Caption, second line"
+            value={draft.captionSecondary}
+            onChange={(value) => setField("captionSecondary", value)}
+            singleLine
+            className="face-mono w-full text-steel sm:max-w-[36ch] sm:text-right"
+          />
+        </div>
+      </figure>
+    </section>
+  );
+}
+
+function UpcomingVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+
+  return (
+    <section className="relative overflow-hidden bg-navy px-[var(--page-gutter)] py-24 md:py-32">
+      {photos.length ? (
+        <>
+          <PhotoSlide images={photos} className="absolute inset-0" imgClassName="h-full w-full object-cover" />
+          <div className="pointer-events-none absolute inset-0 bg-navy/55" aria-hidden />
+        </>
+      ) : (
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-y-0 right-0 w-24 bg-[url('/assets/pattern-tile.png')] bg-[length:120px_120px] bg-repeat opacity-15 md:w-40"
+        />
+      )}
+      <div className="pointer-events-none relative z-10 mx-auto flex max-w-[1100px] flex-col items-start gap-10 [&_textarea]:pointer-events-auto">
+        <FitText
+          label="Title"
+          value={draft.title}
+          onChange={(value) => setField("title", value)}
+          singleLine
+          className="face-display w-full text-[clamp(2.6rem,9vw,7.4rem)] text-ivory"
+        />
+        <div className="flex w-full flex-col gap-8 border-t border-mist/25 pt-8 sm:flex-row sm:items-center sm:justify-between">
+          <FitText
+            label="Line under the title"
+            value={draft.kicker}
+            onChange={(value) => setField("kicker", value)}
+            singleLine
+            className="face-mono w-full max-w-[40ch] text-steel"
+          />
+          <span className="pointer-events-auto inline-flex items-center gap-4 bg-ivory px-8 py-4 text-navy">
+            <FitText
+              label="Button text"
+              value={draft.ctaLabel}
+              onChange={(value) => setField("ctaLabel", value)}
+              singleLine
+              tone="ink"
+              fitWidth
+              className="face-mono text-navy"
+            />
+            <span aria-hidden className="block h-px w-7 shrink-0 bg-navy/60" />
+          </span>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function FitText({
+  label,
+  value,
+  onChange,
+  className,
+  rows = 1,
+  singleLine = false,
+  tone = "paper",
+  fitWidth = false,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  className: string;
+  rows?: number;
+  singleLine?: boolean;
+  tone?: "paper" | "ink";
+  fitWidth?: boolean;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    node.style.height = "auto";
+    node.style.height = `${node.scrollHeight}px`;
+  }, [value]);
+
+  const hover = tone === "ink" ? "hover:bg-navy/10 focus:bg-navy/10" : "hover:bg-ivory/10 focus:bg-ivory/10";
+
+  return (
+    <textarea
+      ref={ref}
+      aria-label={label}
+      value={value}
+      rows={rows}
+      cols={1}
+      placeholder={label}
+      onKeyDown={(event) => {
+        if (singleLine && event.key === "Enter") event.preventDefault();
+      }}
+      onChange={(event) => onChange(event.target.value)}
+      style={fitWidth ? { width: `${Math.max(value.length, 8) + 3}ch` } : undefined}
+      className={`block min-w-0 resize-none overflow-hidden border-0 bg-transparent p-0 outline-none placeholder:text-current placeholder:opacity-35 ${hover} ${className}`}
+    />
+  );
+}

@@ -20,7 +20,7 @@ export function SignupModal({
   const open = tripId !== null;
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
-  const [fieldError, setFieldError] = useState<{ name?: string; phone?: string }>({});
+  const [fieldError, setFieldError] = useState<{ name?: string; city?: string; age?: string; email?: string; phone?: string }>({});
   const [savedName, setSavedName] = useState("");
   const [savedTrip, setSavedTrip] = useState("");
 
@@ -56,11 +56,17 @@ export function SignupModal({
     event.preventDefault();
     const form = new FormData(event.currentTarget);
     const name = String(form.get("name") ?? "").trim();
+    const city = String(form.get("city") ?? "").trim();
+    const age = String(form.get("age") ?? "").trim();
+    const email = String(form.get("email") ?? "").trim();
     const phone = String(form.get("phone") ?? "").trim();
     const trip = String(form.get("trip") ?? "either");
 
-    const nextErrors: { name?: string; phone?: string } = {};
+    const nextErrors: { name?: string; city?: string; age?: string; email?: string; phone?: string } = {};
     if (name.length < 2) nextErrors.name = "Tell Shadyn what to call you.";
+    if (city.length < 2) nextErrors.city = "Add the city you live in.";
+    if (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 120) nextErrors.age = "Add your age.";
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = "That email does not look right.";
     if (phone.replace(/[^\d]/g, "").length < 6) nextErrors.phone = "Add a number he can reach you on.";
     setFieldError(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
@@ -72,6 +78,9 @@ export function SignupModal({
       const result = await requestTripSpot({
         data: {
           name,
+          city,
+          age,
+          email,
           phone,
           trip,
           note: "",
@@ -146,6 +155,24 @@ export function SignupModal({
                 {fieldError.name ? (
                   <span className="text-[0.85rem] text-sand">{fieldError.name}</span>
                 ) : null}
+              </label>
+
+              <label className="mt-6 flex flex-col gap-1">
+                <span className="face-mono text-mist">City</span>
+                <input name="city" type="text" autoComplete="address-level2" required className={fieldClass} />
+                {fieldError.city ? <span className="text-[0.85rem] text-sand">{fieldError.city}</span> : null}
+              </label>
+
+              <label className="mt-6 flex flex-col gap-1">
+                <span className="face-mono text-mist">Age</span>
+                <input name="age" type="text" inputMode="numeric" required className={fieldClass} />
+                {fieldError.age ? <span className="text-[0.85rem] text-sand">{fieldError.age}</span> : null}
+              </label>
+
+              <label className="mt-6 flex flex-col gap-1">
+                <span className="face-mono text-mist">Email, optional</span>
+                <input name="email" type="email" autoComplete="email" className={fieldClass} />
+                {fieldError.email ? <span className="text-[0.85rem] text-sand">{fieldError.email}</span> : null}
               </label>
 
               <label className="mt-6 flex flex-col gap-1">

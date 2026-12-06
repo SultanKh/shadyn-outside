@@ -1,22 +1,19 @@
 import { useState } from "react";
 import { useRouter } from "@tanstack/react-router";
+import IconVisibility from "@material-symbols/svg-400/outlined/visibility.svg?react";
+import IconVisibilityOff from "@material-symbols/svg-400/outlined/visibility_off.svg?react";
 
 import {
   loginAdmin,
   logoutAdmin,
   removeUpcomingTrip,
   reorderUpcomingTrip,
-  saveHomepageSection,
   saveUpcomingTrip,
 } from "../../lib/api/content.functions";
-import {
-  safeAssetUrl,
-  specsToText,
-  type SectionId,
-  type SiteSection,
-  type StorageKind,
-} from "../../lib/content";
+import { specsToText, type SiteSection, type StorageKind } from "../../lib/content";
 import { slugifyTripId, type Trip } from "../../lib/trips";
+import { HomepageEditor } from "./homepage-editor";
+import { PhotoSet } from "./photo-set";
 
 type AdminData =
   | { signedIn: false }
@@ -33,6 +30,10 @@ const fieldClass =
 const buttonClass =
   "face-mono bg-ivory px-6 py-3 text-navy transition-colors hover:bg-clay disabled:opacity-60";
 
+const sectionCardClass = "border border-mist/45 border-l-[3px] border-l-clay px-5 py-8 sm:px-8";
+
+const sectionTitleClass = "face-display text-[clamp(2rem,4.2vw,2.85rem)] leading-none text-ivory";
+
 export function AdminPanel({ data }: { data: AdminData }) {
   if (!data.signedIn) return <AdminLogin />;
   return <AdminEditor data={data} />;
@@ -42,6 +43,7 @@ function AdminLogin() {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [visible, setVisible] = useState(false);
 
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -72,13 +74,24 @@ function AdminLogin() {
       <form onSubmit={onSubmit} className="mt-10">
         <label className="flex flex-col gap-1">
           <span className="face-mono text-mist">Password</span>
-          <input
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            className={fieldClass}
-          />
+          <span className="relative">
+            <input
+              name="password"
+              type={visible ? "text" : "password"}
+              autoComplete="current-password"
+              required
+              className={`${fieldClass} pr-10`}
+            />
+            <button
+              type="button"
+              aria-pressed={visible}
+              aria-label={visible ? "Hide password" : "Show password"}
+              onClick={() => setVisible((current) => !current)}
+              className="absolute bottom-3 right-0 grid h-8 w-8 place-items-center text-mist transition-colors hover:text-ivory"
+            >
+              {visible ? <IconVisibilityOff className="h-5 w-5" /> : <IconVisibility className="h-5 w-5" />}
+            </button>
+          </span>
         </label>
         {error ? (
           <p role="alert" className="mt-6 border-l-2 border-sand pl-4 text-[0.95rem] text-sand">
@@ -112,38 +125,45 @@ function AdminEditor({
   }
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="face-mono text-steel">Private</p>
-          <h1 className="face-display mt-4 text-[clamp(2.4rem,7vw,4.6rem)] text-ivory">Admin</h1>
+    <div>
+      <div className="mx-auto max-w-3xl">
+        <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="face-mono text-steel">Private</p>
+            <h1 className="face-display mt-4 text-[clamp(2.4rem,7vw,4.6rem)] text-ivory">Admin</h1>
+          </div>
+          <button type="button" onClick={signOut} disabled={signingOut} className="face-mono text-mist hover:text-ivory">
+            {signingOut ? "Signing out" : "Sign out"}
+          </button>
         </div>
-        <button type="button" onClick={signOut} disabled={signingOut} className="face-mono text-mist hover:text-ivory">
-          {signingOut ? "Signing out" : "Sign out"}
-        </button>
+
+        <p className="mt-8 max-w-[58ch] text-mist">
+          Edit sits at the top right of a block. A homepage block holds up to three photos, and a trip holds
+          about five. The first photo is the preview.
+        </p>
+        <p className="face-mono mt-4 text-steel">{storageLine(data.storage)}</p>
       </div>
 
-      <p className="mt-8 max-w-[58ch] text-mist">
-        Photos are links. Use a path already on the site, such as /assets/gallery/patagonia-1.jpg, or an
-        https address. This page cannot upload a file.
-      </p>
-      <p className="face-mono mt-4 text-steel">{storageLine(data.storage)}</p>
-
       <section className="mt-16">
-        <h2 className="face-display text-[clamp(1.8rem,4vw,2.8rem)] text-ivory">Homepage</h2>
-        <div className="mt-8">
-          {data.sections.map((section) => (
-            <SectionForm key={section.id} section={section} />
-          ))}
+        <div className="mx-auto max-w-3xl">
+          <h2 className="face-display border-b-2 border-ivory pb-4 text-[clamp(2.4rem,5.5vw,3.6rem)] text-ivory">
+            Homepage
+          </h2>
+          <p className="mt-5 max-w-[52ch] text-mist">
+            Each block is the homepage itself. Click a line to change it. Edit, at the right, uploads the photos.
+          </p>
         </div>
+        <HomepageEditor sections={data.sections} />
       </section>
 
-      <section className="mt-20">
-        <h2 className="face-display text-[clamp(1.8rem,4vw,2.8rem)] text-ivory">Trips</h2>
-        <p className="mt-4 max-w-[52ch] text-mist">
+      <section className="mx-auto mt-20 max-w-3xl">
+        <h2 className="face-display border-b-2 border-ivory pb-4 text-[clamp(2.4rem,5.5vw,3.6rem)] text-ivory">
+          Trips
+        </h2>
+        <p className="mt-5 max-w-[52ch] text-mist">
           These are the departures on the trips page. Each one can hold several photos.
         </p>
-        <div className="mt-8">
+        <div className="mt-8 flex flex-col gap-8">
           {data.trips.map((trip, index) => (
             <TripForm
               key={trip.id}
@@ -165,147 +185,24 @@ function storageLine(storage: StorageKind): string {
   return "No database is connected. Changes will not save.";
 }
 
-const sectionFields: Record<
-  SectionId,
-  { key: keyof SiteSection; label: string; multiline?: boolean }[]
-> = {
-  hero: [
-    { key: "title", label: "Title, first line" },
-    { key: "titleSecondary", label: "Title, second line" },
-    { key: "body", label: "Line under the title", multiline: true },
-    { key: "ctaLabel", label: "Link text" },
-    { key: "ctaHref", label: "Link path" },
-    { key: "imageUrl", label: "Still photo" },
-    { key: "imageAlt", label: "Photo description" },
-    { key: "videoUrl", label: "Film loop" },
-  ],
-  unique: [
-    { key: "title", label: "Title" },
-    { key: "body", label: "Text", multiline: true },
-    { key: "imageUrl", label: "Photo" },
-    { key: "imageAlt", label: "Photo description" },
-  ],
-  guide: [
-    { key: "title", label: "Title" },
-    { key: "body", label: "Caption", multiline: true },
-    { key: "imageUrl", label: "Photo" },
-    { key: "imageAlt", label: "Photo description" },
-  ],
-  memories: [
-    { key: "title", label: "Title" },
-    { key: "kicker", label: "Note beside the title" },
-    { key: "imageUrl", label: "Photo" },
-    { key: "imageAlt", label: "Photo description" },
-    { key: "caption", label: "Caption" },
-    { key: "captionSecondary", label: "Caption, second line" },
-  ],
-  upcoming: [
-    { key: "title", label: "Title" },
-    { key: "kicker", label: "Line under the title" },
-    { key: "ctaLabel", label: "Button text" },
-    { key: "ctaHref", label: "Button path" },
-    { key: "imageUrl", label: "Photo, optional" },
-    { key: "imageAlt", label: "Photo description" },
-  ],
-};
-
-function SectionForm({ section }: { section: SiteSection }) {
-  const router = useRouter();
-  const [draft, setDraft] = useState(section);
-  const [status, setStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
-  const [error, setError] = useState<string | null>(null);
-  const preview = safeAssetUrl(draft.imageUrl);
-
-  async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setStatus("saving");
-    setError(null);
-    try {
-      const result = await saveHomepageSection({
-        data: {
-          id: draft.id,
-          title: draft.title,
-          titleSecondary: draft.titleSecondary,
-          body: draft.body,
-          kicker: draft.kicker,
-          caption: draft.caption,
-          captionSecondary: draft.captionSecondary,
-          ctaLabel: draft.ctaLabel,
-          ctaHref: draft.ctaHref,
-          imageUrl: draft.imageUrl,
-          imageAlt: draft.imageAlt,
-          videoUrl: draft.videoUrl,
-        },
-      });
-      if (!result.ok) {
-        setError(result.error);
-        setStatus("error");
-        return;
-      }
-      setStatus("saved");
-      await router.invalidate();
-    } catch {
-      setError("That did not save. Try it once more.");
-      setStatus("error");
-    }
-  }
-
-  return (
-    <form onSubmit={onSubmit} id={`section-${section.id}`} className="hairline py-10">
-      <h3 className="face-mono text-mist">{section.label}</h3>
-      {sectionFields[section.id].map((field) => (
-        <label key={field.key} className="mt-6 flex flex-col gap-1">
-          <span className="face-mono text-mist">{field.label}</span>
-          {field.multiline ? (
-            <textarea
-              value={String(draft[field.key] ?? "")}
-              onChange={(event) => {
-                setStatus("idle");
-                setDraft((current) => ({ ...current, [field.key]: event.target.value }));
-              }}
-              rows={4}
-              className={fieldClass}
-            />
-          ) : (
-            <input
-              value={String(draft[field.key] ?? "")}
-              onChange={(event) => {
-                setStatus("idle");
-                setDraft((current) => ({ ...current, [field.key]: event.target.value }));
-              }}
-              className={fieldClass}
-            />
-          )}
-        </label>
-      ))}
-      {preview ? (
-        <img src={preview} alt={draft.imageAlt} className="mt-6 max-h-48 w-full object-cover" />
-      ) : null}
-      {error ? (
-        <p role="alert" className="mt-6 border-l-2 border-sand pl-4 text-[0.95rem] text-sand">
-          {error}
-        </p>
-      ) : null}
-      <button type="submit" disabled={status === "saving"} className={`${buttonClass} mt-8`}>
-        {status === "saving" ? "Saving" : status === "saved" ? "Saved" : "Save this section"}
-      </button>
-    </form>
-  );
-}
-
 function TripForm({ trip, isFirst, isLast }: { trip: Trip; isFirst: boolean; isLast: boolean }) {
+  const [photosOpen, setPhotosOpen] = useState(false);
   return (
-    <article id={`trip-${trip.id}`} className="hairline py-10">
-      <div className="flex items-center justify-between gap-4">
-        <h3 className="face-display text-[1.8rem] text-ivory">{trip.name}</h3>
-        <div className="flex gap-4">
+    <article id={`trip-${trip.id}`} className={sectionCardClass}>
+      <div className="flex items-end justify-between gap-4">
+        <h3 className={sectionTitleClass}>{trip.name}</h3>
+        <div className="flex items-center gap-4">
           <OrderButton id={trip.id} direction="up" disabled={isFirst} label="Up" />
           <OrderButton id={trip.id} direction="down" disabled={isLast} label="Down" />
+          <button type="button" onClick={() => setPhotosOpen((open) => !open)} className="face-mono text-ivory hover:text-sand">
+            {photosOpen ? "Close" : "Edit"}
+          </button>
         </div>
       </div>
       <p className="face-mono mt-2 text-steel">{trip.id}</p>
       <TripFields
         creating={false}
+        photosOpen={photosOpen}
         initial={{
           id: trip.id,
           name: trip.name,
@@ -334,9 +231,10 @@ function NewTripForm() {
     );
   }
   return (
-    <article className="hairline py-10">
-      <h3 className="face-display text-[1.8rem] text-ivory">New trip</h3>
+    <article className={sectionCardClass}>
+      <h3 className={sectionTitleClass}>New trip</h3>
       <TripFields
+        photosOpen
         creating
         initial={{
           id: "",
@@ -371,10 +269,12 @@ type TripDraft = {
 
 function TripFields({
   creating,
+  photosOpen,
   initial,
   onCreated,
 }: {
   creating: boolean;
+  photosOpen: boolean;
   initial: TripDraft;
   onCreated?: () => void;
 }) {
@@ -425,6 +325,18 @@ function TripFields({
 
   return (
     <form onSubmit={onSubmit} className="mt-6">
+      {photosOpen ? (
+        <PhotoSet
+          photos={draft.photos}
+          max={5}
+          onChange={(photos) => {
+            setDraft((current) => ({ ...current, photos }));
+            setStatus("idle");
+          }}
+        />
+      ) : draft.photos[0] ? (
+        <img src={draft.photos[0].src} alt={draft.photos[0].alt} className="mb-6 aspect-[16/10] w-full object-cover" />
+      ) : null}
       {creating ? (
         <label className="flex flex-col gap-1">
           <span className="face-mono text-mist">Id, optional</span>
@@ -460,77 +372,6 @@ function TripFields({
         multiline
       />
 
-      <div className="mt-8">
-        <p className="face-mono text-mist">Photos</p>
-        {draft.photos.map((photo, index) => {
-          const preview = safeAssetUrl(photo.src);
-          return (
-            <div key={index} className="mt-4 border-t border-mist/15 pt-4">
-              <div className="flex items-center justify-between gap-3">
-                <span className="face-mono text-steel">{String(index + 1).padStart(2, "0")}</span>
-                <span className="flex gap-4">
-                  <button
-                    type="button"
-                    disabled={index === 0}
-                    onClick={() => movePhoto(index, -1)}
-                    className="face-mono text-mist hover:text-ivory disabled:opacity-30"
-                  >
-                    Up
-                  </button>
-                  <button
-                    type="button"
-                    disabled={index === draft.photos.length - 1}
-                    onClick={() => movePhoto(index, 1)}
-                    className="face-mono text-mist hover:text-ivory disabled:opacity-30"
-                  >
-                    Down
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setDraft((current) => ({
-                        ...current,
-                        photos: current.photos.filter((_, photoIndex) => photoIndex !== index),
-                      }))
-                    }
-                    className="face-mono text-sand"
-                  >
-                    Remove
-                  </button>
-                </span>
-              </div>
-              <label className="mt-3 flex flex-col gap-1">
-                <span className="face-mono text-mist">Photo link</span>
-                <input
-                  value={photo.src}
-                  onChange={(event) => updatePhoto(index, "src", event.target.value)}
-                  className={fieldClass}
-                />
-              </label>
-              <label className="mt-3 flex flex-col gap-1">
-                <span className="face-mono text-mist">What is in this photo</span>
-                <input
-                  value={photo.alt}
-                  onChange={(event) => updatePhoto(index, "alt", event.target.value)}
-                  className={fieldClass}
-                />
-              </label>
-              {preview ? (
-                <img src={preview} alt={photo.alt} className="mt-4 max-h-40 w-full object-cover" />
-              ) : null}
-            </div>
-          );
-        })}
-        <button
-          type="button"
-          disabled={draft.photos.length >= 12}
-          onClick={() => setDraft((current) => ({ ...current, photos: [...current.photos, { src: "", alt: "" }] }))}
-          className="face-mono mt-4 text-ivory disabled:opacity-40"
-        >
-          Add a photo
-        </button>
-      </div>
-
       {error ? (
         <p role="alert" className="mt-6 border-l-2 border-sand pl-4 text-[0.95rem] text-sand">
           {error}
@@ -542,27 +383,6 @@ function TripFields({
     </form>
   );
 
-  function updatePhoto(index: number, key: "src" | "alt", value: string) {
-    setDraft((current) => ({
-      ...current,
-      photos: current.photos.map((photo, photoIndex) =>
-        photoIndex === index ? { ...photo, [key]: value } : photo,
-      ),
-    }));
-    setStatus("idle");
-  }
-
-  function movePhoto(index: number, direction: -1 | 1) {
-    setDraft((current) => {
-      const target = index + direction;
-      if (target < 0 || target >= current.photos.length) return current;
-      const photos = current.photos.slice();
-      const [item] = photos.splice(index, 1);
-      photos.splice(target, 0, item);
-      return { ...current, photos };
-    });
-    setStatus("idle");
-  }
 }
 
 function TextField({

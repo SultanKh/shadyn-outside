@@ -5,6 +5,20 @@ import { assertTripChoice, requireDatabase } from "../content.server";
 
 const tripSchema = z.object({
   name: z.string().trim().min(2, "Name is too short").max(80),
+  city: z.string().trim().min(2, "City is too short").max(80),
+  age: z
+    .string()
+    .trim()
+    .regex(/^\d{1,3}$/, "Age should be a number.")
+    .refine((value) => {
+      const age = Number(value);
+      return age >= 1 && age <= 120;
+    }, "Age should be a number."),
+  email: z
+    .string()
+    .trim()
+    .max(120)
+    .refine((value) => value === "" || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value), "That email does not look right."),
   phone: z.string().trim().min(6, "Phone number is too short").max(40),
   trip: z
     .string()
@@ -34,17 +48,19 @@ export const requestTripSpot = createServerFn({ method: "POST" })
 
     try {
       await DB.prepare(
-        `INSERT INTO trip_requests (name, email, phone, trip, level, note, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO trip_requests (name, email, phone, trip, level, note, created_at, city, age)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
         .bind(
           data.name,
-          "",
+          data.email,
           data.phone,
           data.trip,
           "",
           data.note ?? "",
           new Date().toISOString(),
+          data.city,
+          data.age,
         )
         .run();
 

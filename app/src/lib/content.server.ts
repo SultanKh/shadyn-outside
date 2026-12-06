@@ -31,8 +31,13 @@ export async function readSections(): Promise<SiteSection[]> {
     const stored = rows
       .map(sectionFromRow)
       .filter((section): section is SiteSection => section !== null);
+    const photos = await readSectionPhotos(db);
     const byId = new Map(stored.map((section) => [section.id, section]));
-    return defaultSections.map((fallback) => byId.get(fallback.id) ?? fallback);
+    return defaultSections.map((fallback) => {
+      const section = byId.get(fallback.id) ?? fallback;
+      const extra = photos.get(section.id);
+      return extra && extra.length ? { ...section, photos: extra } : section;
+    });
   } catch (error) {
     if (!isMissingTable(error)) console.error(error);
     return defaultSections;
@@ -101,15 +106,14 @@ export async function saveSection(
   const { db } = await openDatabase();
   if (!db) return { ok: false, error: OFFLINE };
 
-  const imageUrl = safeAssetUrl(input.imageUrl);
   const videoUrl = safeAssetUrl(input.videoUrl);
   const ctaHref = safeAssetUrl(input.ctaHref);
-  if (imageUrl === null || videoUrl === null || ctaHref === null) {
+  const photos = normalizePhotos(input.photos, input.id === "hero" ? 1 : 3);
+  if (photos === null || videoUrl === null || ctaHref === null) {
     return { ok: false, error: "Use a site path such as /assets/photo.jpg, or an https link." };
   }
-  if (imageUrl && !input.imageAlt.trim()) {
-    return { ok: false, error: "Describe the photo." };
-  }
+  const imageUrl = photos[0]?.src ?? "";
+  const imageAlt = photos[0]?.alt ?? "";
 
   const fallback = defaultSections.find((section) => section.id === input.id);
   if (!fallback) return { ok: false, error: "That section is not on the homepage." };
@@ -147,10 +151,18 @@ export async function saveSection(
         input.ctaLabel.trim(),
         ctaHref,
         imageUrl,
-        imageUrl ? input.imageAlt.trim() : "",
+        imageAlt,
         videoUrl,
       )
       .run();
+    await db.prepare("DELETE FROM section_photos WHERE section_id = ?").bind(input.id).run();
+    for (let index = 0; index < photos.length; index += 1) {
+      const photo = photos[index];
+      await db
+        .prepare("INSERT INTO section_photos (section_id, sort_order, src, alt) VALUES (?, ?, ?, ?)")
+        .bind(input.id, index, photo.src, photo.alt)
+        .run();
+    }
     return { ok: true };
   } catch (error) {
     if (isMissingTable(error)) return { ok: false, error: MISSING };
@@ -186,17 +198,10 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
   const specs = specsFromText(input.specsText);
   if (!specs) return { ok: false, error: "Write each fact as Label | Value." };
 
-  const photos: { src: string; alt: string }[] = [];
-  for (const photo of input.photos) {
-    const src = photo.src.trim();
-    const alt = photo.alt.trim();
-    if (!src && !alt) continue;
-    const safe = safeAssetUrl(src);
-    if (!safe) return { ok: false, error: "Use a site path such as /assets/photo.jpg, or an https link." };
-    if (!alt) return { ok: false, error: "Describe each photo." };
-    photos.push({ src: safe, alt });
+  const photos = normalizePhotos(input.photos, 5);
+  if (photos === null) {
+    return { ok: false, error: "Use a site path such as /assets/photo.jpg, or an https link." };
   }
-  if (photos.length > 12) return { ok: false, error: "A trip can hold 12 photos." };
 
   try {
     const existing = await db.prepare("SELECT id, sort_order FROM trips WHERE id = ?").bind(id).first();
@@ -300,6 +305,47 @@ export async function moveTrip(
 export async function requireDatabase(): Promise<SqlDatabase | null> {
   const { db } = await openDatabase();
   return db;
+}
+
+async function readSectionPhotos(db: SqlDatabase): Promise<Map<SectionId, { src: string; alt: string }[]>> {
+  const grouped = new Map<SectionId, { src: string; alt: string }[]>();
+  try {
+    const rows = await db
+      .prepare(
+        `SELECT section_id, src, alt
+         FROM section_photos
+         ORDER BY section_id ASC, sort_order ASC, id ASC`,
+      )
+      .all();
+    for (const row of rows) {
+      const id = text(row, "section_id");
+      if (!sectionIds.includes(id as SectionId)) continue;
+      const src = text(row, "src");
+      if (!src) continue;
+      const list = grouped.get(id as SectionId) ?? [];
+      list.push({ src, alt: text(row, "alt") });
+      grouped.set(id as SectionId, list);
+    }
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
+  return grouped;
+}
+
+function normalizePhotos(
+  list: { src: string; alt: string }[],
+  max: number,
+): { src: string; alt: string }[] | null {
+  const photos: { src: string; alt: string }[] = [];
+  for (const photo of list) {
+    const raw = photo.src.trim();
+    if (!raw && !photo.alt.trim()) continue;
+    const src = safeAssetUrl(raw);
+    if (!src) return null;
+    photos.push({ src, alt: photo.alt.trim() || "Photo" });
+    if (photos.length >= max) break;
+  }
+  return photos;
 }
 
 function sectionFromRow(row: Record<string, unknown>): SiteSection | null {

@@ -8,10 +8,11 @@ import { createClient, type Client, type InValue, type ResultSet } from "@libsql
 
 import tripRequestsSql from "../../migrations/0001_trip_requests.sql?raw";
 import siteContentSql from "../../migrations/0002_site_content.sql?raw";
+import photosSql from "../../migrations/0003_photos.sql?raw";
 
-const MIGRATIONS = [tripRequestsSql, siteContentSql];
+const MIGRATIONS = [tripRequestsSql, siteContentSql, photosSql];
 
-export type SqlValue = string | number | null;
+export type SqlValue = string | number | null | Uint8Array;
 
 export interface SqlStatement {
   bind(...values: SqlValue[]): SqlStatement;
@@ -40,7 +41,9 @@ async function openOnce(): Promise<Opened> {
   if (url) {
     try {
       const authToken = process.env.TURSO_AUTH_TOKEN?.trim() || undefined;
-      return { db: await openRemote(url, authToken), kind: "remote" };
+      const db = await openRemote(url, authToken);
+      await ensureSignupColumns(db);
+      return { db, kind: "remote" };
     } catch (error) {
       console.error(error);
       return { db: null, kind: "none" };
@@ -50,7 +53,9 @@ async function openOnce(): Promise<Opened> {
   if (process.env.NODE_ENV === "production") return { db: null, kind: "none" };
 
   try {
-    return { db: await openLocalSqlite(), kind: "local" };
+    const db = await openLocalSqlite();
+    await ensureSignupColumns(db);
+    return { db, kind: "local" };
   } catch (error) {
     console.error(error);
     return { db: null, kind: "none" };
@@ -145,6 +150,21 @@ function wrapSqlite(db: SqliteDatabase): SqlDatabase {
       return api;
     },
   };
+}
+
+export async function ensureSignupColumns(db: SqlDatabase): Promise<void> {
+  try {
+    const rows = await db.prepare("PRAGMA table_info(trip_requests)").all();
+    const names = new Set(rows.map((row) => String(row.name ?? "")));
+    if (!names.has("city")) {
+      await db.prepare("ALTER TABLE trip_requests ADD COLUMN city TEXT NOT NULL DEFAULT ''").run();
+    }
+    if (!names.has("age")) {
+      await db.prepare("ALTER TABLE trip_requests ADD COLUMN age TEXT NOT NULL DEFAULT ''").run();
+    }
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
 }
 
 export function isMissingTable(error: unknown): boolean {

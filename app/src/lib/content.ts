@@ -23,6 +23,7 @@ export type SiteSection = {
   imageUrl: string;
   imageAlt: string;
   videoUrl: string;
+  photos?: { src: string; alt: string }[];
 };
 
 export const defaultSections: SiteSection[] = [
@@ -108,6 +109,17 @@ export const defaultSections: SiteSection[] = [
   },
 ];
 
+export function sectionPhotos(section: SiteSection): { src: string; alt: string }[] {
+  const listed = (section.photos ?? []).flatMap((photo) => {
+    const src = safeAssetUrl(photo.src);
+    return src ? [{ src, alt: photo.alt }] : [];
+  });
+  if (listed.length) return listed;
+  const src = safeAssetUrl(section.imageUrl);
+  if (!src) return [];
+  return [{ src, alt: section.imageAlt }];
+}
+
 export function sectionById(sections: SiteSection[], id: SectionId): SiteSection {
   return sections.find((section) => section.id === id) ?? defaultSections.find((section) => section.id === id)!;
 }
@@ -147,6 +159,7 @@ export const sectionInputSchema = z.object({
   imageUrl: z.string().max(500),
   imageAlt: z.string().max(240),
   videoUrl: z.string().max(500),
+  photos: z.array(z.object({ src: z.string().max(500), alt: z.string().max(240) })).max(3),
 });
 
 export type SectionInput = z.infer<typeof sectionInputSchema>;
@@ -166,7 +179,7 @@ export const tripInputSchema = z.object({
   includedText: z.string().max(4000),
   notIncludedText: z.string().max(4000),
   specsText: z.string().max(2000),
-  photos: z.array(tripPhotoSchema).max(12),
+  photos: z.array(tripPhotoSchema).max(5),
   creating: z.boolean(),
 });
 

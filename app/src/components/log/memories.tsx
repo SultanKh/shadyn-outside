@@ -1,7 +1,8 @@
-import { safeAssetUrl, type SiteSection } from "../../lib/content";
+import { sectionPhotos, type SiteSection } from "../../lib/content";
+import { PhotoSlide } from "./photo-slide";
 
 export function Memories({ section }: { section: SiteSection }) {
-  const image = safeAssetUrl(section.imageUrl) || "";
+  const images = sectionPhotos(section);
 
   return (
     <section className="border-t border-mist/15 pb-4 pt-24 md:pt-32">
@@ -11,16 +12,10 @@ export function Memories({ section }: { section: SiteSection }) {
       </div>
 
       <figure className="mt-12 md:mt-16">
-        {image ? (
-          <img
-            src={image}
-            alt={section.imageAlt}
-            className="w-full object-cover aspect-[3/2] md:aspect-[21/9]"
-            loading="lazy"
-          />
-        ) : (
-          <div className="aspect-[3/2] w-full bg-ocean md:aspect-[21/9]" />
-        )}
+        <PhotoSlide
+          images={images}
+          imgClassName="aspect-[3/2] w-full object-cover md:aspect-[21/9]"
+        />
         <figcaption className="hairline mx-[var(--page-gutter)] flex flex-col gap-2 pt-4 text-[0.95rem] text-mist sm:flex-row sm:justify-between">
           <span>{section.caption}</span>
           <span className="face-mono text-steel">{section.captionSecondary}</span>
