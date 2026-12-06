@@ -11,11 +11,13 @@ export function PhotoSet({
   max,
   onChange,
   preview = true,
+  layout = "list",
 }: {
   photos: EditablePhoto[];
   max: number;
   onChange: (photos: EditablePhoto[]) => void;
   preview?: boolean;
+  layout?: "list" | "strip";
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
@@ -46,7 +48,8 @@ export function PhotoSet({
         uploaded.push({ src: result.url, alt: "" });
       }
       if (uploaded.length) {
-        onChange([...uploaded, ...photos].slice(0, max));
+        const merged = layout === "strip" ? [...photos, ...uploaded] : [...uploaded, ...photos];
+        onChange(merged.filter((photo) => photo.src).slice(0, max));
       }
     } catch {
       setError("That photo did not upload. Save it as a JPEG and try once more.");
@@ -65,6 +68,78 @@ export function PhotoSet({
     const [item] = next.splice(index, 1);
     next.splice(target, 0, item);
     onChange(next);
+  }
+
+  if (layout === "strip") {
+    return (
+      <div>
+        <div className="flex gap-2 overflow-x-auto">
+          {photos.map((photo, index) => (
+            <div key={`${photo.src}-${index}`} className="relative min-w-[9.5rem] flex-1">
+              <img src={photo.src} alt={photo.alt} className="aspect-[4/3] w-full bg-ocean object-cover" />
+              {index === 0 ? (
+                <span className="face-mono absolute left-2 top-2 bg-navy/80 px-2 py-1 text-ivory">Preview</span>
+              ) : null}
+              <div className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-1 bg-navy/80 px-1.5 py-1">
+                {index > 0 ? (
+                  <button
+                    type="button"
+                    aria-label="Move photo left"
+                    onClick={() => move(index, -1)}
+                    className="face-mono px-1 text-ivory hover:text-sand"
+                  >
+                    ←
+                  </button>
+                ) : (
+                  <span className="w-5" aria-hidden />
+                )}
+                <button
+                  type="button"
+                  onClick={() => onChange(photos.filter((_, photoIndex) => photoIndex !== index))}
+                  className="face-mono text-sand"
+                >
+                  Remove
+                </button>
+                {index < photos.length - 1 ? (
+                  <button
+                    type="button"
+                    aria-label="Move photo right"
+                    onClick={() => move(index, 1)}
+                    className="face-mono px-1 text-ivory hover:text-sand"
+                  >
+                    →
+                  </button>
+                ) : (
+                  <span className="w-5" aria-hidden />
+                )}
+              </div>
+            </div>
+          ))}
+          {draftSrc ? (
+            <img src={draftSrc} alt="" className="aspect-[4/3] min-w-[9.5rem] flex-1 bg-ocean object-cover opacity-70" />
+          ) : null}
+          {photos.length < max ? (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() => inputRef.current?.click()}
+              className="face-mono grid aspect-[4/3] min-w-[9.5rem] flex-1 place-items-center border border-dashed border-ivory/50 text-ivory hover:border-ivory disabled:opacity-50"
+            >
+              {pending ? "Uploading" : "Add"}
+            </button>
+          ) : null}
+        </div>
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/jpeg,image/png,image/webp,image/gif,image/heic,image/heif,.jpg,.jpeg,.png,.webp,.heic,.heif"
+          multiple
+          className="sr-only"
+          onChange={(event) => onFiles(event.currentTarget.files)}
+        />
+        {error ? <p className="mt-3 text-[0.95rem] text-sand">{error}</p> : null}
+      </div>
+    );
   }
 
   return (
