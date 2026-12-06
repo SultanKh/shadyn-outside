@@ -25,9 +25,6 @@ type TextKey =
 const saveButtonClass =
   "face-mono bg-ivory px-5 py-2.5 text-navy transition-colors hover:bg-clay disabled:opacity-60";
 
-const mediaFieldClass =
-  "w-full border-b border-mist/40 bg-transparent py-2 text-ivory outline-none transition-colors focus:border-ivory";
-
 export function HomepageEditor({ sections }: { sections: SiteSection[] }) {
   return (
     <div className="-mx-[var(--page-gutter)] mt-8">
@@ -116,7 +113,6 @@ function HomepageSection({ section }: { section: SiteSection }) {
         <PhotoFields
           draft={draft}
           photos={photos}
-          setField={setField}
           onPhotos={(next) => {
             setPhotos(next);
             setStatus("idle");
@@ -131,12 +127,10 @@ function HomepageSection({ section }: { section: SiteSection }) {
 function PhotoFields({
   draft,
   photos,
-  setField,
   onPhotos,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
-  setField: (key: TextKey, value: string) => void;
   onPhotos: (photos: EditablePhoto[]) => void;
 }) {
   const max = draft.id === "hero" ? 1 : 3;
@@ -144,17 +138,6 @@ function PhotoFields({
   return (
     <div className="border-b border-mist/25 bg-navy px-[var(--page-gutter)] py-5">
       <PhotoSet photos={photos} max={max} onChange={onPhotos} />
-      {draft.id === "hero" ? (
-        <label className="mt-5 flex flex-col gap-1">
-          <span className="face-mono text-mist">Film loop</span>
-          <input
-            value={draft.videoUrl}
-            autoComplete="off"
-            onChange={(event) => setField("videoUrl", event.target.value)}
-            className={mediaFieldClass}
-          />
-        </label>
-      ) : null}
     </div>
   );
 }
