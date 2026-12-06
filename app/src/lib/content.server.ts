@@ -23,7 +23,9 @@ export async function readSections(): Promise<SiteSection[]> {
     const rows = await db
       .prepare(
         `SELECT id, sort_order, label, title, title_secondary, body, kicker, caption,
-                caption_secondary, cta_label, cta_href, image_url, image_alt, video_url
+                caption_secondary, cta_label, cta_href, image_url, image_alt, video_url,
+                title_ar, title_secondary_ar, body_ar, kicker_ar, caption_ar,
+                caption_secondary_ar, cta_label_ar, image_alt_ar
          FROM site_sections
          ORDER BY sort_order ASC`,
       )
@@ -113,7 +115,8 @@ export async function saveSection(
     return { ok: false, error: "Use a site path such as /assets/photo.jpg, or an https link." };
   }
   const imageUrl = photos[0]?.src ?? "";
-  const imageAlt = photos[0]?.alt ?? "";
+  const imageAlt = photos[0]?.alt ?? input.imageAlt.trim();
+  const imageAltAr = photos[0]?.altAr?.trim() || input.imageAltAr.trim();
 
   const fallback = defaultSections.find((section) => section.id === input.id);
   if (!fallback) return { ok: false, error: "That section is not on the homepage." };
@@ -123,8 +126,10 @@ export async function saveSection(
       .prepare(
         `INSERT INTO site_sections (
            id, sort_order, label, title, title_secondary, body, kicker, caption, caption_secondary,
-           cta_label, cta_href, image_url, image_alt, video_url
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           cta_label, cta_href, image_url, image_alt, video_url,
+           title_ar, title_secondary_ar, body_ar, kicker_ar, caption_ar, caption_secondary_ar,
+           cta_label_ar, image_alt_ar
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            title = excluded.title,
            title_secondary = excluded.title_secondary,
@@ -136,7 +141,15 @@ export async function saveSection(
            cta_href = excluded.cta_href,
            image_url = excluded.image_url,
            image_alt = excluded.image_alt,
-           video_url = excluded.video_url`,
+           video_url = excluded.video_url,
+           title_ar = excluded.title_ar,
+           title_secondary_ar = excluded.title_secondary_ar,
+           body_ar = excluded.body_ar,
+           kicker_ar = excluded.kicker_ar,
+           caption_ar = excluded.caption_ar,
+           caption_secondary_ar = excluded.caption_secondary_ar,
+           cta_label_ar = excluded.cta_label_ar,
+           image_alt_ar = excluded.image_alt_ar`,
       )
       .bind(
         input.id,
@@ -153,14 +166,22 @@ export async function saveSection(
         imageUrl,
         imageAlt,
         videoUrl,
+        input.titleAr.trim(),
+        input.titleSecondaryAr.trim(),
+        input.bodyAr.trim(),
+        input.kickerAr.trim(),
+        input.captionAr.trim(),
+        input.captionSecondaryAr.trim(),
+        input.ctaLabelAr.trim(),
+        imageAltAr,
       )
       .run();
     await db.prepare("DELETE FROM section_photos WHERE section_id = ?").bind(input.id).run();
     for (let index = 0; index < photos.length; index += 1) {
       const photo = photos[index];
       await db
-        .prepare("INSERT INTO section_photos (section_id, sort_order, src, alt) VALUES (?, ?, ?, ?)")
-        .bind(input.id, index, photo.src, photo.alt)
+        .prepare("INSERT INTO section_photos (section_id, sort_order, src, alt, alt_ar) VALUES (?, ?, ?, ?, ?)")
+        .bind(input.id, index, photo.src, photo.alt, photo.altAr)
         .run();
     }
     return { ok: true };
@@ -307,12 +328,12 @@ export async function requireDatabase(): Promise<SqlDatabase | null> {
   return db;
 }
 
-async function readSectionPhotos(db: SqlDatabase): Promise<Map<SectionId, { src: string; alt: string }[]>> {
-  const grouped = new Map<SectionId, { src: string; alt: string }[]>();
+async function readSectionPhotos(db: SqlDatabase): Promise<Map<SectionId, { src: string; alt: string; altAr: string }[]>> {
+  const grouped = new Map<SectionId, { src: string; alt: string; altAr: string }[]>();
   try {
     const rows = await db
       .prepare(
-        `SELECT section_id, src, alt
+        `SELECT section_id, src, alt, alt_ar
          FROM section_photos
          ORDER BY section_id ASC, sort_order ASC, id ASC`,
       )
@@ -323,7 +344,7 @@ async function readSectionPhotos(db: SqlDatabase): Promise<Map<SectionId, { src:
       const src = text(row, "src");
       if (!src) continue;
       const list = grouped.get(id as SectionId) ?? [];
-      list.push({ src, alt: text(row, "alt") });
+      list.push({ src, alt: text(row, "alt"), altAr: text(row, "alt_ar") });
       grouped.set(id as SectionId, list);
     }
   } catch (error) {
@@ -333,16 +354,16 @@ async function readSectionPhotos(db: SqlDatabase): Promise<Map<SectionId, { src:
 }
 
 function normalizePhotos(
-  list: { src: string; alt: string }[],
+  list: { src: string; alt: string; altAr?: string }[],
   max: number,
-): { src: string; alt: string }[] | null {
-  const photos: { src: string; alt: string }[] = [];
+): { src: string; alt: string; altAr: string }[] | null {
+  const photos: { src: string; alt: string; altAr: string }[] = [];
   for (const photo of list) {
     const raw = photo.src.trim();
-    if (!raw && !photo.alt.trim()) continue;
+    if (!raw && !photo.alt.trim() && !(photo.altAr ?? "").trim()) continue;
     const src = safeAssetUrl(raw);
     if (!src) return null;
-    photos.push({ src, alt: photo.alt.trim() || "Photo" });
+    photos.push({ src, alt: photo.alt.trim() || "Photo", altAr: (photo.altAr ?? "").trim() });
     if (photos.length >= max) break;
   }
   return photos;
@@ -366,6 +387,14 @@ function sectionFromRow(row: Record<string, unknown>): SiteSection | null {
     imageUrl: text(row, "image_url"),
     imageAlt: text(row, "image_alt"),
     videoUrl: text(row, "video_url"),
+    titleAr: text(row, "title_ar"),
+    titleSecondaryAr: text(row, "title_secondary_ar"),
+    bodyAr: text(row, "body_ar"),
+    kickerAr: text(row, "kicker_ar"),
+    captionAr: text(row, "caption_ar"),
+    captionSecondaryAr: text(row, "caption_secondary_ar"),
+    ctaLabelAr: text(row, "cta_label_ar"),
+    imageAltAr: text(row, "image_alt_ar"),
   };
 }
 

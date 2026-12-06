@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 
 import { uploadAdminImage } from "../../lib/api/media.functions";
 
-export type EditablePhoto = { src: string; alt: string };
+export type EditablePhoto = { src: string; alt: string; altAr?: string };
 
 const photoName = /\.(jpe?g|png|webp|gif|heic|heif)$/i;
 
@@ -45,7 +45,7 @@ export function PhotoSet({
           setError(result.error);
           break;
         }
-        uploaded.push({ src: result.url, alt: "" });
+        uploaded.push({ src: result.url, alt: "", altAr: "" });
       }
       if (uploaded.length) {
         const merged = layout === "strip" ? [...photos, ...uploaded] : [...uploaded, ...photos];

@@ -43,7 +43,7 @@ export function TripSlideDeck({
     return (
       <div className="pointer-events-none relative z-30">
         <div className="relative grid aspect-[4/3] place-items-end bg-ocean p-6 sm:aspect-[16/10] md:aspect-[16/9]">
-          <span className="date-ribbon pointer-events-none absolute left-4 top-4 md:left-6 md:top-6">{dates}</span>
+          <span className="date-ribbon pointer-events-none absolute start-4 top-4 md:start-6 md:top-6">{dates}</span>
           <h2 className="face-display text-[clamp(2.1rem,6.4vw,5rem)] text-ivory">{name}</h2>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-4">
@@ -58,6 +58,7 @@ export function TripSlideDeck({
     <div className="pointer-events-none relative z-30">
       <div className="relative isolate overflow-hidden bg-ocean">
         <div
+          dir="ltr"
           className="deck-track flex"
           style={{ transform: `translate3d(-${index * 100}%, 0, 0)` }}
         >
@@ -83,11 +84,11 @@ export function TripSlideDeck({
           }}
         />
 
-        <span className="date-ribbon pointer-events-none absolute left-4 top-4 z-10 md:left-6 md:top-6">
+        <span className="date-ribbon pointer-events-none absolute start-4 top-4 z-10 md:start-6 md:top-6">
           {dates}
         </span>
 
-        <h2 className="pointer-events-none absolute bottom-5 left-5 right-16 face-display text-[clamp(2.1rem,6.4vw,5rem)] md:bottom-7 md:left-8">
+        <h2 className="pointer-events-none absolute bottom-5 start-5 end-16 face-display text-[clamp(2.1rem,6.4vw,5rem)] md:bottom-7 md:start-8">
           <span className="block text-ivory/85">{name}</span>
           <span aria-hidden className="absolute inset-0 block text-ivory mix-blend-overlay">
             {name}

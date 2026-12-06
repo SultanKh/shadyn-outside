@@ -72,6 +72,23 @@
   }
 }
 
+html[lang="ar"] {
+  --font-display: "Noto Naskh Arabic", "Times New Roman", Times, serif;
+  --font-body: "Noto Sans Arabic", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Noto Sans Arabic", "Roboto", "Helvetica Neue", Arial, sans-serif;
+}
+
+html[lang="ar"] .face-display,
+html[lang="ar"] .face-mono,
+html[lang="ar"] .date-ribbon {
+  letter-spacing: 0;
+}
+
+html[dir="rtl"] .date-ribbon {
+  padding: 0.7rem 1.05rem 0.7rem 1.5rem;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
+}
+
 /* Display face: Times New Roman, regular weight, generous enough to read. */
 .face-display {
   font-family: var(--font-display);

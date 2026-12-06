@@ -10,6 +10,8 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { LocaleProvider, useLocale } from "../components/log/locale-provider";
+import { readLocale } from "../lib/api/locale.functions";
 import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
 // Page metadata (browser <title>/favicon + social og: tags) committed into the
 // repo by the marketplace meta API and read at BUILD time — no runtime fetch.
@@ -82,7 +84,7 @@ function buildHead(meta: AppMeta) {
       { rel: "preconnect", href: "https://fonts.gstatic.com" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Sans+Arabic:wght@400;500;700&family=Roboto:wght@400;500;700&display=swap",
       },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "icon", href: "/assets/favicon.ico", sizes: "any" },
@@ -96,19 +98,16 @@ function buildHead(meta: AppMeta) {
 }
 
 function NotFoundComponent() {
+  const { t } = useLocale();
+
   return (
     <main className="min-h-dvh bg-navy px-6 py-24 text-ivory">
       <div className="max-w-xl border-t border-mist/25 pt-8">
-        <p className="face-mono text-steel">Off the map</p>
-        <h1 className="face-display mt-5 text-[clamp(2rem,4.4vw,3rem)] text-ivory">No trail here</h1>
-        <p className="mt-5 max-w-[42ch] text-mist">
-          This page is not part of the journal. The trips Shadyn leads are on the front page.
-        </p>
-        <Link
-          to="/"
-          className="quiet-link face-mono mt-10 inline-block text-ivory"
-        >
-          Back to the trips
+        <p className="face-mono text-steel">{t("missingKicker")}</p>
+        <h1 className="face-display mt-5 text-[clamp(2rem,4.4vw,3rem)] text-ivory">{t("missingTitle")}</h1>
+        <p className="mt-5 max-w-[42ch] text-mist">{t("missingBody")}</p>
+        <Link to="/" className="quiet-link face-mono mt-10 inline-block text-ivory">
+          {t("missingBack")}
         </Link>
       </div>
     </main>
@@ -122,16 +121,14 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
     reportHiggsfieldError(error, { boundary: "tanstack_root_error_component" });
   }, [error]);
 
+  const { t } = useLocale();
+
   return (
     <main className="min-h-dvh bg-navy px-6 py-24 text-ivory">
       <div className="max-w-xl border-t border-mist/25 pt-8">
-        <p className="face-mono text-steel">Weather turned</p>
-        <h1 className="face-display mt-5 text-[clamp(2rem,4.4vw,3rem)] text-ivory">
-          This page did not load
-        </h1>
-        <p className="mt-5 max-w-[42ch] text-mist">
-          Something broke on the way here. Reload it, or head back to the front page.
-        </p>
+        <p className="face-mono text-steel">{t("errorKicker")}</p>
+        <h1 className="face-display mt-5 text-[clamp(2rem,4.4vw,3rem)] text-ivory">{t("errorTitle")}</h1>
+        <p className="mt-5 max-w-[42ch] text-mist">{t("errorBody")}</p>
         <div className="mt-10 flex flex-wrap gap-8">
           <button
             onClick={() => {
@@ -140,10 +137,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
             }}
             className="face-mono bg-ivory px-6 py-3 text-navy transition-colors hover:bg-sand"
           >
-            Try again
+            {t("errorRetry")}
           </button>
           <a href="/" className="quiet-link face-mono self-center text-ivory">
-            Front page
+            {t("errorHome")}
           </a>
         </div>
       </div>
@@ -152,6 +149,7 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
+  loader: () => readLocale(),
   head: () => buildHead(appMeta),
   shellComponent: RootShell,
   component: RootComponent,
@@ -160,8 +158,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const initial = Route.useLoaderData();
+
   return (
-    <html lang="en" style={{ colorScheme: "dark" }}>
+    <LocaleProvider initial={initial}>
+      <DocumentFrame>{children}</DocumentFrame>
+    </LocaleProvider>
+  );
+}
+
+function DocumentFrame({ children }: { children: ReactNode }) {
+  const { locale } = useLocale();
+
+  return (
+    <html lang={locale} dir={locale === "ar" ? "rtl" : "ltr"} style={{ colorScheme: "dark" }}>
       <head>
         <HeadContent />
       </head>

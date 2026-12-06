@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { createClient, type Client, type InValue, type ResultSet } from "@libsql/client";
 
+import { defaultSections } from "./content";
 import tripRequestsSql from "../../migrations/0001_trip_requests.sql?raw";
 import siteContentSql from "../../migrations/0002_site_content.sql?raw";
 import photosSql from "../../migrations/0003_photos.sql?raw";
@@ -43,6 +44,7 @@ async function openOnce(): Promise<Opened> {
       const authToken = process.env.TURSO_AUTH_TOKEN?.trim() || undefined;
       const db = await openRemote(url, authToken);
       await ensureSignupColumns(db);
+      await ensureLocaleColumns(db);
       return { db, kind: "remote" };
     } catch (error) {
       console.error(error);
@@ -55,6 +57,7 @@ async function openOnce(): Promise<Opened> {
   try {
     const db = await openLocalSqlite();
     await ensureSignupColumns(db);
+    await ensureLocaleColumns(db);
     return { db, kind: "local" };
   } catch (error) {
     console.error(error);
@@ -162,6 +165,108 @@ export async function ensureSignupColumns(db: SqlDatabase): Promise<void> {
     if (!names.has("age")) {
       await db.prepare("ALTER TABLE trip_requests ADD COLUMN age TEXT NOT NULL DEFAULT ''").run();
     }
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
+}
+
+const sectionArabicColumns = [
+  "title_ar",
+  "title_secondary_ar",
+  "body_ar",
+  "kicker_ar",
+  "caption_ar",
+  "caption_secondary_ar",
+  "cta_label_ar",
+  "image_alt_ar",
+] as const;
+
+export async function ensureLocaleColumns(db: SqlDatabase): Promise<void> {
+  await addColumns(db, "site_sections", sectionArabicColumns);
+  await addColumns(db, "section_photos", ["alt_ar"]);
+  await seedArabicSections(db);
+}
+
+async function addColumns(db: SqlDatabase, table: "site_sections" | "section_photos", columns: readonly string[]) {
+  try {
+    const rows = await db.prepare(`PRAGMA table_info(${table})`).all();
+    const names = new Set(rows.map((row) => String(row.name ?? "")));
+    for (const column of columns) {
+      if (names.has(column)) continue;
+      await db.prepare(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT NOT NULL DEFAULT ''`).run();
+    }
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
+}
+
+async function seedArabicSections(db: SqlDatabase) {
+  try {
+    const seeded = await db
+      .prepare("SELECT id FROM content_seed WHERE id = ?")
+      .bind("site-content-ar-v2")
+      .first();
+    if (seeded) return;
+    for (const section of defaultSections) {
+      await db
+        .prepare(
+          `UPDATE site_sections SET
+             title_ar = CASE
+               WHEN title <> ? AND title_ar = ? THEN ''
+               WHEN title_ar = '' AND title = ? THEN ?
+               ELSE title_ar
+             END,
+             title_secondary_ar = CASE
+               WHEN title_secondary <> ? AND title_secondary_ar = ? THEN ''
+               WHEN title_secondary_ar = '' AND title_secondary = ? THEN ?
+               ELSE title_secondary_ar
+             END,
+             body_ar = CASE
+               WHEN body <> ? AND body_ar = ? THEN ''
+               WHEN body_ar = '' AND body = ? THEN ?
+               ELSE body_ar
+             END,
+             kicker_ar = CASE
+               WHEN kicker <> ? AND kicker_ar = ? THEN ''
+               WHEN kicker_ar = '' AND kicker = ? THEN ?
+               ELSE kicker_ar
+             END,
+             caption_ar = CASE
+               WHEN caption <> ? AND caption_ar = ? THEN ''
+               WHEN caption_ar = '' AND caption = ? THEN ?
+               ELSE caption_ar
+             END,
+             caption_secondary_ar = CASE
+               WHEN caption_secondary <> ? AND caption_secondary_ar = ? THEN ''
+               WHEN caption_secondary_ar = '' AND caption_secondary = ? THEN ?
+               ELSE caption_secondary_ar
+             END,
+             cta_label_ar = CASE
+               WHEN cta_label <> ? AND cta_label_ar = ? THEN ''
+               WHEN cta_label_ar = '' AND cta_label = ? THEN ?
+               ELSE cta_label_ar
+             END,
+             image_alt_ar = CASE
+               WHEN image_alt <> ? AND image_alt_ar = ? THEN ''
+               WHEN image_alt_ar = '' AND image_alt = ? THEN ?
+               ELSE image_alt_ar
+             END
+           WHERE id = ?`,
+        )
+        .bind(
+          section.title, section.titleAr, section.title, section.titleAr,
+          section.titleSecondary, section.titleSecondaryAr, section.titleSecondary, section.titleSecondaryAr,
+          section.body, section.bodyAr, section.body, section.bodyAr,
+          section.kicker, section.kickerAr, section.kicker, section.kickerAr,
+          section.caption, section.captionAr, section.caption, section.captionAr,
+          section.captionSecondary, section.captionSecondaryAr, section.captionSecondary, section.captionSecondaryAr,
+          section.ctaLabel, section.ctaLabelAr, section.ctaLabel, section.ctaLabelAr,
+          section.imageAlt, section.imageAltAr, section.imageAlt, section.imageAltAr,
+          section.id,
+        )
+        .run();
+    }
+    await db.prepare("INSERT OR IGNORE INTO content_seed (id) VALUES (?)").bind("site-content-ar-v2").run();
   } catch (error) {
     if (!isMissingTable(error)) console.error(error);
   }

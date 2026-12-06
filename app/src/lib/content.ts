@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import type { Locale } from "./i18n";
+
 // Starting copy for the homepage. The same sentences are seeded by
 // migrations/0002_site_content.sql. Public pages read the database, and fall
 // back to this list only when that database is unreachable.
@@ -7,6 +9,8 @@ import { z } from "zod";
 export const sectionIds = ["hero", "unique", "guide", "memories", "upcoming"] as const;
 
 export type SectionId = (typeof sectionIds)[number];
+
+export type SectionPhoto = { src: string; alt: string; altAr: string };
 
 export type SiteSection = {
   id: SectionId;
@@ -23,7 +27,15 @@ export type SiteSection = {
   imageUrl: string;
   imageAlt: string;
   videoUrl: string;
-  photos?: { src: string; alt: string }[];
+  titleAr: string;
+  titleSecondaryAr: string;
+  bodyAr: string;
+  kickerAr: string;
+  captionAr: string;
+  captionSecondaryAr: string;
+  ctaLabelAr: string;
+  imageAltAr: string;
+  photos?: SectionPhoto[];
 };
 
 export const defaultSections: SiteSection[] = [
@@ -42,6 +54,14 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/hero-still.jpg",
     imageAlt: "Two hikers on a cliff path above a rough sea",
     videoUrl: "/assets/hero-loop.mp4",
+    titleAr: "في الخارج",
+    titleSecondaryAr: "مع Shadyn",
+    bodyAr: "رحلات مشي برفقة دليل في جنوب أفريقيا وجبال الألب السويسرية. ثمانية أشخاص، أيام طويلة، بلا جولات بالحافلات.",
+    kickerAr: "",
+    captionAr: "",
+    captionSecondaryAr: "",
+    ctaLabelAr: "شاهد الرحلات القادمة",
+    imageAltAr: "متجولان على ممر منحدر فوق بحر هائج",
   },
   {
     id: "unique",
@@ -58,6 +78,14 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/unique-destination.jpg",
     imageAlt: "Remote slot canyon opening onto a still glacial lake",
     videoUrl: "",
+    titleAr: "وجهة فريدة",
+    titleSecondaryAr: "",
+    bodyAr: "مكان لا تصل إليه الحافلات. يمشي Shadyn المسار قبل أشهر من وصولك، ولا يفتح الرحلة إلا حين يكون المسار جاهزاً.",
+    kickerAr: "",
+    captionAr: "",
+    captionSecondaryAr: "",
+    ctaLabelAr: "",
+    imageAltAr: "خانق ضيق بعيد ينفتح على بحيرة جليدية ساكنة",
   },
   {
     id: "guide",
@@ -74,6 +102,14 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/with-a-guide.jpg",
     imageAlt: "Shadyn pointing out the route to two hikers on a ridge",
     videoUrl: "",
+    titleAr: "مع دليل",
+    titleSecondaryAr: "",
+    bodyAr: "كل رحلة يقودها Shadyn. يعرف أين الماء، ومتى ينقلب الطقس، وأي ممر يُترك حين تنخفض الغيوم.",
+    kickerAr: "",
+    captionAr: "",
+    captionSecondaryAr: "",
+    ctaLabelAr: "",
+    imageAltAr: "Shadyn يشير إلى المسار لمتجولين على حافة جبل",
   },
   {
     id: "memories",
@@ -90,6 +126,14 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/lifetime-memories.jpg",
     imageAlt: "Hikers sharing dinner from a stove at dusk above a valley",
     videoUrl: "",
+    titleAr: "ذكريات العمر",
+    titleSecondaryAr: "",
+    bodyAr: "",
+    kickerAr: "عشاء في الأعالي، لا صورة القمة",
+    captionAr: "مخيم فوق الوادي، الدولوميت",
+    captionSecondaryAr: "لا أحد يصوّر القمة",
+    ctaLabelAr: "",
+    imageAltAr: "متجولون يتقاسمون العشاء من موقد عند الغسق فوق وادٍ",
   },
   {
     id: "upcoming",
@@ -106,18 +150,49 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "",
     imageAlt: "",
     videoUrl: "",
+    titleAr: "الرحلات القادمة",
+    titleSecondaryAr: "",
+    bodyAr: "",
+    kickerAr: "باتاغونيا، آيسلندا، الدولوميت، ٢٠٢٧",
+    captionAr: "",
+    captionSecondaryAr: "",
+    ctaLabelAr: "الرحلات القادمة",
+    imageAltAr: "",
   },
 ];
 
-export function sectionPhotos(section: SiteSection): { src: string; alt: string }[] {
+export function sectionPhotos(section: SiteSection): SectionPhoto[] {
   const listed = (section.photos ?? []).flatMap((photo) => {
     const src = safeAssetUrl(photo.src);
-    return src ? [{ src, alt: photo.alt }] : [];
+    return src ? [{ src, alt: photo.alt, altAr: photo.altAr ?? "" }] : [];
   });
   if (listed.length) return listed;
   const src = safeAssetUrl(section.imageUrl);
   if (!src) return [];
-  return [{ src, alt: section.imageAlt }];
+  return [{ src, alt: section.imageAlt, altAr: section.imageAltAr ?? "" }];
+}
+
+export function localizeSection(section: SiteSection, locale: Locale): SiteSection {
+  if (locale !== "ar") return section;
+  return {
+    ...section,
+    title: pickCopy(section.titleAr, section.title),
+    titleSecondary: pickCopy(section.titleSecondaryAr, section.titleSecondary),
+    body: pickCopy(section.bodyAr, section.body),
+    kicker: pickCopy(section.kickerAr, section.kicker),
+    caption: pickCopy(section.captionAr, section.caption),
+    captionSecondary: pickCopy(section.captionSecondaryAr, section.captionSecondary),
+    ctaLabel: pickCopy(section.ctaLabelAr, section.ctaLabel),
+    imageAlt: pickCopy(section.imageAltAr, section.imageAlt),
+    photos: section.photos?.map((photo) => ({
+      ...photo,
+      alt: pickCopy(photo.altAr, photo.alt),
+    })),
+  };
+}
+
+function pickCopy(arabic: string, english: string): string {
+  return arabic.trim() ? arabic : english;
 }
 
 export function sectionById(sections: SiteSection[], id: SectionId): SiteSection {
@@ -155,11 +230,27 @@ export const sectionInputSchema = z.object({
   caption: z.string().max(240),
   captionSecondary: z.string().max(240),
   ctaLabel: z.string().max(80),
+  titleAr: z.string().max(180),
+  titleSecondaryAr: z.string().max(180),
+  bodyAr: z.string().max(1200),
+  kickerAr: z.string().max(240),
+  captionAr: z.string().max(240),
+  captionSecondaryAr: z.string().max(240),
+  ctaLabelAr: z.string().max(80),
   ctaHref: z.string().max(200),
   imageUrl: z.string().max(500),
   imageAlt: z.string().max(240),
+  imageAltAr: z.string().max(240),
   videoUrl: z.string().max(500),
-  photos: z.array(z.object({ src: z.string().max(500), alt: z.string().max(240) })).max(3),
+  photos: z
+    .array(
+      z.object({
+        src: z.string().max(500),
+        alt: z.string().max(240),
+        altAr: z.string().max(240).optional().default(""),
+      }),
+    )
+    .max(3),
 });
 
 export type SectionInput = z.infer<typeof sectionInputSchema>;

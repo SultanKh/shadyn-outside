@@ -2,6 +2,14 @@ import { useEffect, useState } from "react";
 
 import { requestTripSpot } from "../../lib/api/trip-signup.functions";
 import { tripOptionsFor, type Trip } from "../../lib/trips";
+import type { MessageKey } from "../../lib/i18n";
+import { useLocale } from "./locale-provider";
+
+const serverErrors: Record<string, MessageKey> = {
+  "The waiting list is offline right now.": "signupOffline",
+  "That did not send. Try it once more.": "signupSendFail",
+  "Pick a trip from the list.": "signupPick",
+};
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -17,6 +25,7 @@ export function SignupModal({
   trips: Trip[];
   onClose: () => void;
 }) {
+  const { t } = useLocale();
   const open = tripId !== null;
   const [status, setStatus] = useState<Status>("idle");
   const [error, setError] = useState<string | null>(null);
@@ -63,11 +72,11 @@ export function SignupModal({
     const trip = String(form.get("trip") ?? "either");
 
     const nextErrors: { name?: string; city?: string; age?: string; email?: string; phone?: string } = {};
-    if (name.length < 2) nextErrors.name = "Tell Shadyn what to call you.";
-    if (city.length < 2) nextErrors.city = "Add the city you live in.";
-    if (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 120) nextErrors.age = "Add your age.";
-    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = "That email does not look right.";
-    if (phone.replace(/[^\d]/g, "").length < 6) nextErrors.phone = "Add a number he can reach you on.";
+    if (name.length < 2) nextErrors.name = t("errorName");
+    if (city.length < 2) nextErrors.city = t("errorCity");
+    if (!/^\d{1,3}$/.test(age) || Number(age) < 1 || Number(age) > 120) nextErrors.age = t("errorAge");
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) nextErrors.email = t("errorEmail");
+    if (phone.replace(/[^\d]/g, "").length < 6) nextErrors.phone = t("errorPhone");
     setFieldError(nextErrors);
     if (Object.keys(nextErrors).length > 0) return;
 
@@ -89,14 +98,14 @@ export function SignupModal({
 
       if (result.ok) {
         setSavedName(name.split(" ")[0]);
-        setSavedTrip(trips.find((item) => item.id === trip)?.name ?? "the list");
+        setSavedTrip(trips.find((item) => item.id === trip)?.name ?? t("signupFallbackTrip"));
         setStatus("sent");
       } else {
-        setError(result.error ?? "That did not send. Try it once more.");
+        setError(result.error ? (serverErrors[result.error] ? t(serverErrors[result.error]) : result.error) : t("signupSendFail"));
         setStatus("error");
       }
     } catch {
-      setError("The list is not reachable right now. Try again in a minute.");
+      setError(t("signupOffline"));
       setStatus("error");
     }
   }
@@ -117,40 +126,37 @@ export function SignupModal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
-          className="absolute right-4 top-4 face-mono text-mist transition-colors hover:text-ivory"
+          aria-label={t("close")}
+          className="absolute end-4 top-4 face-mono text-mist transition-colors hover:text-ivory"
         >
-          Close
+          {t("close")}
         </button>
 
         {status === "sent" ? (
           <div className="pt-4">
-            <p className="face-mono text-mist">Details received</p>
+            <p className="face-mono text-mist">{t("signupReceived")}</p>
             <h2 id="signup-title" className="face-display mt-4 text-[clamp(1.6rem,4vw,2.3rem)] text-ivory">
-              You are on the list, {savedName}
+              {t("signupOnList", { name: savedName })}
             </h2>
-            <p className="mt-4 text-mist">
-              Shadyn has your number for {savedTrip}. He replies within two days with dates,
-              kit list and a straight answer on whether the route suits you.
-            </p>
+            <p className="mt-4 text-mist">{t("signupReply", { trip: savedTrip })}</p>
             <button
               type="button"
               onClick={onClose}
               className="face-mono mt-8 bg-ivory px-6 py-3 text-navy transition-colors hover:bg-clay"
             >
-              Back to the trips
+              {t("signupBack")}
             </button>
           </div>
         ) : (
           <>
-            <p className="face-mono text-mist">Sign me up</p>
-            <h2 id="signup-title" className="face-display mt-4 pr-14 text-[clamp(1.5rem,4vw,2.2rem)] text-ivory">
-              {activeTrip ? `${activeTrip.name}, ${activeTrip.route}` : "Upcoming trip"}
+            <p className="face-mono text-mist">{t("signUp")}</p>
+            <h2 id="signup-title" className="face-display mt-4 pe-14 text-[clamp(1.5rem,4vw,2.2rem)] text-ivory">
+              {activeTrip ? `${activeTrip.name}, ${activeTrip.route}` : t("signupHeadingFallback")}
             </h2>
 
             <form onSubmit={handleSubmit} className="mt-8">
               <label className="flex flex-col gap-1">
-                <span className="face-mono text-mist">Name</span>
+                <span className="face-mono text-mist">{t("fieldName")}</span>
                 <input name="name" type="text" autoComplete="name" required className={fieldClass} />
                 {fieldError.name ? (
                   <span className="text-[0.85rem] text-sand">{fieldError.name}</span>
@@ -158,25 +164,25 @@ export function SignupModal({
               </label>
 
               <label className="mt-6 flex flex-col gap-1">
-                <span className="face-mono text-mist">City</span>
+                <span className="face-mono text-mist">{t("fieldCity")}</span>
                 <input name="city" type="text" autoComplete="address-level2" required className={fieldClass} />
                 {fieldError.city ? <span className="text-[0.85rem] text-sand">{fieldError.city}</span> : null}
               </label>
 
               <label className="mt-6 flex flex-col gap-1">
-                <span className="face-mono text-mist">Age</span>
+                <span className="face-mono text-mist">{t("fieldAge")}</span>
                 <input name="age" type="text" inputMode="numeric" required className={fieldClass} />
                 {fieldError.age ? <span className="text-[0.85rem] text-sand">{fieldError.age}</span> : null}
               </label>
 
               <label className="mt-6 flex flex-col gap-1">
-                <span className="face-mono text-mist">Email, optional</span>
+                <span className="face-mono text-mist">{t("fieldEmail")}</span>
                 <input name="email" type="email" autoComplete="email" className={fieldClass} />
                 {fieldError.email ? <span className="text-[0.85rem] text-sand">{fieldError.email}</span> : null}
               </label>
 
               <label className="mt-6 flex flex-col gap-1">
-                <span className="face-mono text-mist">Phone number</span>
+                <span className="face-mono text-mist">{t("fieldPhone")}</span>
                 <input
                   name="phone"
                   type="tel"
@@ -190,7 +196,7 @@ export function SignupModal({
               </label>
 
               <label className="mt-6 flex flex-col gap-1">
-                <span className="face-mono text-mist">Desired trip</span>
+                <span className="face-mono text-mist">{t("fieldTrip")}</span>
                 <select
                   name="trip"
                   defaultValue={tripId ?? "either"}
@@ -202,7 +208,7 @@ export function SignupModal({
                     </option>
                   ))}
                   <option value="either" className="bg-navy">
-                    Not sure yet, any of them
+                    {t("tripEither")}
                   </option>
                 </select>
               </label>
@@ -218,9 +224,9 @@ export function SignupModal({
                 disabled={status === "sending"}
                 className="face-mono mt-9 w-full bg-ivory px-6 py-4 text-navy transition-colors hover:bg-clay disabled:opacity-60"
               >
-                {status === "sending" ? "Sending" : "Send my details"}
+                {status === "sending" ? t("sending") : t("sendDetails")}
               </button>
-              <p className="face-mono mt-4 text-steel">No payment, no spam, one reply</p>
+              <p className="face-mono mt-4 text-steel">{t("signupNote")}</p>
             </form>
           </>
         )}

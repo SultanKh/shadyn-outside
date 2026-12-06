@@ -3,9 +3,11 @@ import { useRouter } from "@tanstack/react-router";
 
 import { saveHomepageSection } from "../../lib/api/content.functions";
 import { safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
+import type { Locale } from "../../lib/i18n";
 import { PhotoSet, type EditablePhoto } from "./photo-set";
 import { PhotoSlide } from "./photo-slide";
 import { SectionBreaker } from "./section-breaker";
+import { LanguageSwitch } from "./language-switch";
 
 // Homepage blocks drawn like the public page. The words are edited in place.
 // The link path is not shown; the saved path is sent back unchanged.
@@ -25,20 +27,57 @@ type TextKey =
 const saveButtonClass =
   "face-mono bg-ivory px-5 py-2.5 text-navy transition-colors hover:bg-clay disabled:opacity-60";
 
+const copyKeys = new Set<TextKey>([
+  "title",
+  "titleSecondary",
+  "body",
+  "kicker",
+  "caption",
+  "captionSecondary",
+  "ctaLabel",
+  "imageAlt",
+]);
+
+function presentSection(draft: SiteSection, locale: Locale): SiteSection {
+  if (locale === "en") return draft;
+  return {
+    ...draft,
+    title: draft.titleAr,
+    titleSecondary: draft.titleSecondaryAr,
+    body: draft.bodyAr,
+    kicker: draft.kickerAr,
+    caption: draft.captionAr,
+    captionSecondary: draft.captionSecondaryAr,
+    ctaLabel: draft.ctaLabelAr,
+    imageAlt: draft.imageAltAr,
+  };
+}
+
+function writeCopy(draft: SiteSection, locale: Locale, key: TextKey, value: string): SiteSection {
+  if (locale === "ar" && copyKeys.has(key)) return { ...draft, [`${key}Ar`]: value } as SiteSection;
+  return { ...draft, [key]: value };
+}
+
 export function HomepageEditor({ sections }: { sections: SiteSection[] }) {
+  const [editLocale, setEditLocale] = useState<Locale>("en");
+
   return (
     <div className="-mx-[var(--page-gutter)] mt-8">
+      <div className="mb-6 flex items-center justify-end gap-4 px-[var(--page-gutter)]">
+        <span className="face-mono text-steel">Homepage language</span>
+        <LanguageSwitch value={editLocale} onChange={setEditLocale} label="Homepage language" />
+      </div>
       {sections.map((section, index) => (
         <div key={section.id}>
           {index > 0 ? <SectionBreaker /> : null}
-          <HomepageSection section={section} />
+          <HomepageSection section={section} editLocale={editLocale} />
         </div>
       ))}
     </div>
   );
 }
 
-function HomepageSection({ section }: { section: SiteSection }) {
+function HomepageSection({ section, editLocale }: { section: SiteSection; editLocale: Locale }) {
   const router = useRouter();
   const [draft, setDraft] = useState(section);
   const [photos, setPhotos] = useState<EditablePhoto[]>(() => sectionPhotos(section));
@@ -46,8 +85,10 @@ function HomepageSection({ section }: { section: SiteSection }) {
   const [error, setError] = useState<string | null>(null);
   const [photoOpen, setPhotoOpen] = useState(false);
 
+  const view = presentSection(draft, editLocale);
+
   function setField(key: TextKey, value: string) {
-    setDraft((current) => ({ ...current, [key]: value }));
+    setDraft((current) => writeCopy(current, editLocale, key, value));
     setStatus("idle");
   }
 
@@ -66,11 +107,23 @@ function HomepageSection({ section }: { section: SiteSection }) {
           caption: draft.caption,
           captionSecondary: draft.captionSecondary,
           ctaLabel: draft.ctaLabel,
+          titleAr: draft.titleAr,
+          titleSecondaryAr: draft.titleSecondaryAr,
+          bodyAr: draft.bodyAr,
+          kickerAr: draft.kickerAr,
+          captionAr: draft.captionAr,
+          captionSecondaryAr: draft.captionSecondaryAr,
+          ctaLabelAr: draft.ctaLabelAr,
           ctaHref: draft.ctaHref,
           imageUrl: photos[0]?.src ?? "",
           imageAlt: photos[0]?.alt || draft.imageAlt,
+          imageAltAr: photos[0]?.altAr || draft.imageAltAr,
           videoUrl: draft.videoUrl,
-          photos: photos.slice(0, draft.id === "hero" ? 1 : 3),
+          photos: photos.slice(0, draft.id === "hero" ? 1 : 3).map((photo) => ({
+            src: photo.src,
+            alt: photo.alt,
+            altAr: photo.altAr ?? "",
+          })),
         },
       });
       if (!result.ok) {
@@ -119,7 +172,9 @@ function HomepageSection({ section }: { section: SiteSection }) {
           }}
         />
       ) : null}
-      <SectionVisual draft={draft} photos={photos} setField={setField} />
+      <div dir={editLocale === "ar" ? "rtl" : "ltr"}>
+        <SectionVisual draft={view} photos={photos} setField={setField} />
+      </div>
     </form>
   );
 }

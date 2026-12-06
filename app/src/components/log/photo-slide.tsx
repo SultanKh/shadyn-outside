@@ -1,12 +1,16 @@
 import { useState } from "react";
 
+import { useLocale } from "./locale-provider";
+
 type SlideImage = { src: string; alt: string };
 
-export function NextArrow({ onClick, label = "Next photo" }: { onClick: () => void; label?: string }) {
+export function NextArrow({ onClick, label }: { onClick: () => void; label?: string }) {
+  const { t } = useLocale();
+  const name = label ?? t("nextPhoto");
   return (
     <button
       type="button"
-      aria-label={label}
+      aria-label={name}
       onClick={(event) => {
         event.stopPropagation();
         onClick();

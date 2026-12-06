@@ -3,14 +3,16 @@ import { useState } from "react";
 import type { Trip } from "../../lib/trips";
 import { SignupModal } from "./signup-modal";
 import { TripSlideDeck } from "./trip-slide-deck";
+import { useLocale } from "./locale-provider";
 
 export function TripsAccordion({ trips }: { trips: Trip[] }) {
+  const { t } = useLocale();
   const [openId, setOpenId] = useState<string | null>(null);
   const [modalTrip, setModalTrip] = useState<string | null>(null);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   if (trips.length === 0) {
-    return <p className="face-mono pt-10 text-steel">No departures are listed yet.</p>;
+    return <p className="face-mono pt-10 text-steel">{t("tripsEmpty")}</p>;
   }
 
   return (
@@ -38,13 +40,13 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                   className="absolute inset-0 z-20 h-full w-full cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ivory"
                 >
                   <span className="sr-only">
-                    {isOpen ? `Close ${trip.name} details` : `Open ${trip.name} details`}
+                    {isOpen ? t("tripClose", { name: trip.name }) : t("tripOpen", { name: trip.name })}
                   </span>
                 </button>
 
                 <div className="pointer-events-none mb-3 flex items-center justify-end gap-3">
                   <span className="face-mono flex items-center gap-3 text-steel transition-colors duration-200 group-hover:text-mist">
-                    {isOpen ? "Close" : "Details"}
+                    {isOpen ? t("close") : t("details")}
                     <span
                       aria-hidden
                       className={`relative block h-4 w-4 transition-transform duration-300 ${
@@ -80,10 +82,10 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                   <div className="pb-10">
                     <div className="grid grid-cols-1 gap-8 border-t border-mist/20 pt-8 lg:grid-cols-12 lg:gap-12">
                       <div className="lg:col-span-4">
-                        <p className="face-mono text-steel">Destination</p>
+                        <p className="face-mono text-steel">{t("destination")}</p>
                         <p className="mt-2 text-ivory">{trip.destination}</p>
 
-                        <p className="face-mono mt-7 text-steel">Dates</p>
+                        <p className="face-mono mt-7 text-steel">{t("dates")}</p>
                         <p className="mt-2 text-ivory">{trip.dates}</p>
 
                         <dl className="mt-7 max-w-[280px]">
@@ -104,7 +106,7 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
 
                         <div className="mt-9 grid grid-cols-1 gap-8 sm:grid-cols-2">
                           <div>
-                            <p className="face-mono text-mist">Including</p>
+                            <p className="face-mono text-mist">{t("including")}</p>
                             <ul className="mt-3">
                               {trip.included.map((item) => (
                                 <li
@@ -122,7 +124,7 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                           </div>
 
                           <div>
-                            <p className="face-mono text-steel">Not including</p>
+                            <p className="face-mono text-steel">{t("notIncluding")}</p>
                             <ul className="mt-3">
                               {trip.notIncluded.map((item) => (
                                 <li
@@ -146,9 +148,9 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                             onClick={() => setModalTrip(trip.id)}
                             className="face-mono bg-ivory px-7 py-4 text-navy transition-colors duration-200 hover:bg-clay"
                           >
-                            Sign me up
+                            {t("signUp")}
                           </button>
-                          <span className="face-mono text-steel">Eight people maximum</span>
+                          <span className="face-mono text-steel">{t("groupCap")}</span>
                         </div>
                       </div>
                     </div>
