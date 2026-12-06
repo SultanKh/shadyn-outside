@@ -5,6 +5,7 @@ import { saveHomepageSection } from "../../lib/api/content.functions";
 import { safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
 import { PhotoSet, type EditablePhoto } from "./photo-set";
 import { PhotoSlide } from "./photo-slide";
+import { SectionBreaker } from "./section-breaker";
 
 // Homepage blocks drawn like the public page. The words are edited in place.
 // The link path is not shown; the saved path is sent back unchanged.
@@ -30,8 +31,11 @@ const mediaFieldClass =
 export function HomepageEditor({ sections }: { sections: SiteSection[] }) {
   return (
     <div className="-mx-[var(--page-gutter)] mt-8">
-      {sections.map((section) => (
-        <HomepageSection key={section.id} section={section} />
+      {sections.map((section, index) => (
+        <div key={section.id}>
+          {index > 0 ? <SectionBreaker /> : null}
+          <HomepageSection section={section} />
+        </div>
       ))}
     </div>
   );
@@ -86,8 +90,8 @@ function HomepageSection({ section }: { section: SiteSection }) {
   }
 
   return (
-    <form onSubmit={onSubmit} id={`section-${section.id}`}>
-      <div className="flex flex-wrap items-center justify-between gap-3 border-y border-mist/30 bg-ocean/45 px-[var(--page-gutter)] py-3">
+    <form onSubmit={onSubmit} id={`section-${section.id}`} className="border-2 border-ivory">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ivory/40 bg-ocean/45 px-[var(--page-gutter)] py-3">
         <p className="face-mono text-ivory">{section.label}</p>
         <div className="ml-auto flex flex-wrap items-center gap-5">
           <button type="submit" disabled={status === "saving"} className={saveButtonClass}>
