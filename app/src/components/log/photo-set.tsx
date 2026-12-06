@@ -10,10 +10,12 @@ export function PhotoSet({
   photos,
   max,
   onChange,
+  preview = true,
 }: {
   photos: EditablePhoto[];
   max: number;
   onChange: (photos: EditablePhoto[]) => void;
+  preview?: boolean;
 }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
@@ -67,13 +69,15 @@ export function PhotoSet({
 
   return (
     <div>
-      {previewSrc ? (
-        <img src={previewSrc} alt={photos[0]?.alt || ""} className="aspect-[16/10] w-full bg-ocean object-cover" />
-      ) : (
-        <div className="grid aspect-[16/10] w-full place-items-center bg-ocean">
-          <span className="face-mono text-mist">No photo yet</span>
-        </div>
-      )}
+      {preview ? (
+        previewSrc ? (
+          <img src={previewSrc} alt={photos[0]?.alt || ""} className="aspect-[16/10] w-full bg-ocean object-cover" />
+        ) : (
+          <div className="grid aspect-[16/10] w-full place-items-center bg-ocean">
+            <span className="face-mono text-mist">No photo yet</span>
+          </div>
+        )
+      ) : null}
       <ul className="mt-4">
         {photos.map((photo, index) => (
           <li key={`${photo.src}-${index}`} className="flex items-center justify-between gap-3 border-t border-mist/30 py-3">
@@ -116,7 +120,7 @@ export function PhotoSet({
           onClick={() => inputRef.current?.click()}
           className="face-mono bg-ivory px-5 py-2.5 text-navy transition-colors hover:bg-clay disabled:opacity-50"
         >
-          {pending ? "Uploading" : "Upload photos"}
+          {pending ? "Uploading" : max === 1 && photos.length ? "Change photo" : "Upload photos"}
         </button>
         <span className="face-mono text-steel">
           {photos.length} / {max}. The first photo is the preview.

@@ -137,7 +137,7 @@ function PhotoFields({
 
   return (
     <div className="border-b border-mist/25 bg-navy px-[var(--page-gutter)] py-5">
-      <PhotoSet photos={photos} max={max} onChange={onPhotos} />
+      <PhotoSet photos={photos} max={max} preview={false} onChange={onPhotos} />
     </div>
   );
 }
@@ -181,19 +181,18 @@ function HeroVisual({
 
   return (
     <section className="relative isolate flex min-h-[88dvh] flex-col justify-end overflow-hidden bg-navy pb-16 pt-24">
-      {video ? (
+      {poster ? (
+        <img src={poster} alt={draft.imageAlt} className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90" />
+      ) : video ? (
         <video
           className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
           src={video}
-          poster={poster || undefined}
           autoPlay
           muted
           loop
           playsInline
           preload="metadata"
         />
-      ) : poster ? (
-        <img src={poster} alt={draft.imageAlt} className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90" />
       ) : null}
       <div className="absolute inset-0 -z-10 bg-navy/40" aria-hidden />
       <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-navy/60" aria-hidden />
