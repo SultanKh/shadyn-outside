@@ -1,12 +1,18 @@
 import { useEffect, useRef } from "react";
 
-import { safeAssetUrl, type SiteSection } from "../../lib/content";
+import { defaultSections, safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
 
 /**
  * Hero: full-screen footage, one title, one line of copy, one link.
+ * The seeded still is only the poster for that loop. A photo chosen in
+ * admin replaces the loop, which is what the editor already shows.
  * Scroll shears the two title lines apart by a small amount (kinetic type
  * opener, D3 in the design brief) and that is the only hero motion.
  */
+
+const seededHeroImage =
+  safeAssetUrl(defaultSections.find((section) => section.id === "hero")?.imageUrl ?? "") || "";
+
 export function Hero({ section }: { section: SiteSection }) {
   const sectionRef = useRef<HTMLElement | null>(null);
 
@@ -41,9 +47,11 @@ export function Hero({ section }: { section: SiteSection }) {
     };
   }, []);
 
+  const photo = sectionPhotos(section)[0];
+  const image = safeAssetUrl(photo?.src ?? "") || "";
   const video = safeAssetUrl(section.videoUrl) || "";
-  const poster = safeAssetUrl(section.imageUrl) || "";
   const cta = safeAssetUrl(section.ctaHref) || "";
+  const showStill = Boolean(image) && (image !== seededHeroImage || !video);
 
   return (
     <section
@@ -51,22 +59,22 @@ export function Hero({ section }: { section: SiteSection }) {
       ref={sectionRef}
       className="relative isolate flex min-h-dvh flex-col justify-end overflow-hidden bg-navy pb-16 pt-24"
     >
-      {video ? (
+      {showStill ? (
+        <img
+          src={image}
+          alt={photo?.alt || section.imageAlt}
+          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
+        />
+      ) : video ? (
         <video
           className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
           src={video}
-          poster={poster || undefined}
+          poster={image || undefined}
           autoPlay
           muted
           loop
           playsInline
           preload="metadata"
-        />
-      ) : poster ? (
-        <img
-          src={poster}
-          alt={section.imageAlt}
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
         />
       ) : null}
       <div className="absolute inset-0 -z-10 bg-navy/40" aria-hidden />
