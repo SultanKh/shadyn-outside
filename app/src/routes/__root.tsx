@@ -10,7 +10,9 @@ import {
 import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
+import { FooterProvider } from "../components/log/footer-context";
 import { LocaleProvider, useLocale } from "../components/log/locale-provider";
+import { fetchFooter } from "../lib/api/content.functions";
 import { readLocale } from "../lib/api/locale.functions";
 import { reportHiggsfieldError } from "../lib/higgsfield-error-reporting";
 // Page metadata (browser <title>/favicon + social og: tags) committed into the
@@ -149,7 +151,10 @@ function ErrorComponent({ error, reset }: { error: unknown; reset: () => void })
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  loader: () => readLocale(),
+  loader: async () => {
+    const [locale, footer] = await Promise.all([readLocale(), fetchFooter()]);
+    return { locale, footer };
+  },
   head: () => buildHead(appMeta),
   shellComponent: RootShell,
   component: RootComponent,
@@ -158,11 +163,13 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
-  const initial = Route.useLoaderData();
+  const { locale, footer } = Route.useLoaderData();
 
   return (
-    <LocaleProvider initial={initial}>
-      <DocumentFrame>{children}</DocumentFrame>
+    <LocaleProvider initial={locale}>
+      <FooterProvider footer={footer}>
+        <DocumentFrame>{children}</DocumentFrame>
+      </FooterProvider>
     </LocaleProvider>
   );
 }

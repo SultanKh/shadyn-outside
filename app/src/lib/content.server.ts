@@ -1,11 +1,17 @@
 import {
+  defaultFooter,
   defaultSections,
+  footerFields,
   linesFromText,
   safeAssetUrl,
   sectionIds,
   specsFromText,
+  type FooterCopy,
+  type FooterField,
+  type FooterInput,
   type SectionId,
   type SectionInput,
+  type SiteFooterContent,
   type SiteSection,
   type StorageKind,
   type TripInput,
@@ -77,6 +83,68 @@ export async function readTrips(): Promise<Trip[]> {
     if (!isMissingTable(error)) console.error(error);
     return defaultTrips;
   }
+}
+
+const footerColumnByField: Record<FooterField, string> = {
+  brand: "brand",
+  tagline: "tagline",
+  tripsLabel: "trips_label",
+  upcomingLabel: "upcoming_label",
+  aboutLabel: "about_label",
+  contactLabel: "contact_label",
+  email: "email",
+  places: "places",
+  cancelIntro: "cancel_intro",
+  cancelLink: "cancel_link",
+  credit: "credit",
+};
+
+export async function readFooter(): Promise<SiteFooterContent> {
+  const { db } = await openDatabase();
+  if (!db) return defaultFooter;
+  try {
+    const row = await db.prepare("SELECT * FROM site_footer WHERE id = 'main'").first();
+    if (!row) return defaultFooter;
+    return {
+      en: footerCopyFromRow(row, ""),
+      ar: footerCopyFromRow(row, "_ar"),
+    };
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+    return defaultFooter;
+  }
+}
+
+export async function saveFooter(
+  input: FooterInput,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  const { db } = await openDatabase();
+  if (!db) return { ok: false, error: OFFLINE };
+  const columns = footerFields.flatMap((field) => [footerColumnByField[field], `${footerColumnByField[field]}_ar`]);
+  const values = footerFields.flatMap((field) => [input.en[field].trim(), input.ar[field].trim()]);
+  try {
+    await db
+      .prepare(
+        `INSERT INTO site_footer (id, ${columns.join(", ")}) VALUES ('main', ${columns.map(() => "?").join(", ")})
+         ON CONFLICT(id) DO UPDATE SET ${columns.map((column) => `${column} = excluded.${column}`).join(", ")}`,
+      )
+      .bind(...values)
+      .run();
+    return { ok: true };
+  } catch (error) {
+    if (isMissingTable(error)) return { ok: false, error: MISSING };
+    console.error(error);
+    return { ok: false, error: "That did not save. Try it once more." };
+  }
+}
+
+function footerCopyFromRow(row: Record<string, unknown>, suffix: "" | "_ar"): FooterCopy {
+  const copy = { ...defaultFooter.en };
+  for (const field of footerFields) {
+    const stored = text(row, `${footerColumnByField[field]}${suffix}`);
+    copy[field] = stored;
+  }
+  return copy;
 }
 
 export async function databaseKind(): Promise<StorageKind> {

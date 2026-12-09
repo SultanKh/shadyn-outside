@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import { createClient, type Client, type InValue, type ResultSet } from "@libsql/client";
 
-import { defaultSections } from "./content";
+import { defaultFooter, defaultSections, type FooterField } from "./content";
 import tripRequestsSql from "../../migrations/0001_trip_requests.sql?raw";
 import siteContentSql from "../../migrations/0002_site_content.sql?raw";
 import photosSql from "../../migrations/0003_photos.sql?raw";
@@ -45,6 +45,7 @@ async function openOnce(): Promise<Opened> {
       const db = await openRemote(url, authToken);
       await ensureSignupColumns(db);
       await ensureLocaleColumns(db);
+      await ensureFooter(db);
       return { db, kind: "remote" };
     } catch (error) {
       console.error(error);
@@ -58,6 +59,7 @@ async function openOnce(): Promise<Opened> {
     const db = await openLocalSqlite();
     await ensureSignupColumns(db);
     await ensureLocaleColumns(db);
+    await ensureFooter(db);
     return { db, kind: "local" };
   } catch (error) {
     console.error(error);
@@ -180,6 +182,47 @@ const sectionArabicColumns = [
   "cta_label_ar",
   "image_alt_ar",
 ] as const;
+
+const footerColumns: { field: FooterField; column: string }[] = [
+  { field: "brand", column: "brand" },
+  { field: "tagline", column: "tagline" },
+  { field: "tripsLabel", column: "trips_label" },
+  { field: "upcomingLabel", column: "upcoming_label" },
+  { field: "aboutLabel", column: "about_label" },
+  { field: "contactLabel", column: "contact_label" },
+  { field: "email", column: "email" },
+  { field: "places", column: "places" },
+  { field: "cancelIntro", column: "cancel_intro" },
+  { field: "cancelLink", column: "cancel_link" },
+  { field: "credit", column: "credit" },
+];
+
+export async function ensureFooter(db: SqlDatabase): Promise<void> {
+  const columns = footerColumns.flatMap(({ column }) => [
+    `${column} TEXT NOT NULL DEFAULT ''`,
+    `${column}_ar TEXT NOT NULL DEFAULT ''`,
+  ]);
+  try {
+    await db
+      .prepare(`CREATE TABLE IF NOT EXISTS site_footer (id TEXT PRIMARY KEY, ${columns.join(", ")})`)
+      .run();
+    const names = footerColumns.map(({ column }) => column);
+    const arabic = footerColumns.map(({ column }) => `${column}_ar`);
+    const placeholders = [...names, ...arabic].map(() => "?").join(", ");
+    const values = [
+      ...footerColumns.map(({ field }) => defaultFooter.en[field]),
+      ...footerColumns.map(({ field }) => defaultFooter.ar[field]),
+    ];
+    await db
+      .prepare(
+        `INSERT OR IGNORE INTO site_footer (id, ${[...names, ...arabic].join(", ")}) VALUES ('main', ${placeholders})`,
+      )
+      .bind(...values)
+      .run();
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
+}
 
 export async function ensureLocaleColumns(db: SqlDatabase): Promise<void> {
   await addColumns(db, "site_sections", sectionArabicColumns);

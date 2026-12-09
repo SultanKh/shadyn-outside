@@ -1,13 +1,15 @@
 import { createServerFn } from "@tanstack/react-start";
 
 import { isCurrentAdmin, signInAdmin, signOutAdmin } from "../admin-auth.server";
-import { sectionInputSchema, tripInputSchema } from "../content";
+import { footerInputSchema, sectionInputSchema, tripInputSchema } from "../content";
 import {
   databaseKind,
   deleteTrip,
   moveTrip,
+  readFooter,
   readSections,
   readTrips,
+  saveFooter,
   saveSection,
   saveTrip,
 } from "../content.server";
@@ -24,12 +26,30 @@ export const fetchTripsPage = createServerFn({ method: "GET" }).handler(async ()
   return { trips };
 });
 
+export const fetchFooter = createServerFn({ method: "GET" }).handler(async () => {
+  return readFooter();
+});
+
 export const loadAdminPage = createServerFn({ method: "GET" }).handler(async () => {
   const signedIn = await isCurrentAdmin();
   if (!signedIn) return { signedIn: false as const };
-  const [sections, trips, storage] = await Promise.all([readSections(), readTrips(), databaseKind()]);
-  return { signedIn: true as const, sections, trips, storage };
+  const [sections, trips, footer, storage] = await Promise.all([
+    readSections(),
+    readTrips(),
+    readFooter(),
+    databaseKind(),
+  ]);
+  return { signedIn: true as const, sections, trips, footer, storage };
 });
+
+export const saveSiteFooter = createServerFn({ method: "POST" })
+  .validator(passthrough)
+  .handler(async ({ data }) => {
+    if (!(await isCurrentAdmin())) return { ok: false as const, error: "Sign in first." };
+    const parsed = footerInputSchema.safeParse(data);
+    if (!parsed.success) return { ok: false as const, error: "Check the fields and try again." };
+    return saveFooter(parsed.data);
+  });
 
 export const loginAdmin = createServerFn({ method: "POST" })
   .validator(passthrough)

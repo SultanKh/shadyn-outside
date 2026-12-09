@@ -9,7 +9,7 @@ const terms: { when: MessageKey; what: MessageKey }[] = [
   { when: "cancelWhenLate", what: "cancelWhatLate" },
 ];
 
-export function CancellationNote() {
+export function CancellationNote({ intro, linkLabel }: { intro: string; linkLabel: string }) {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
 
@@ -32,9 +32,9 @@ export function CancellationNote() {
   return (
     <>
       <p className="max-w-[62ch] text-[0.95rem] text-mist">
-        {t("cancelIntro")}{" "}
+        {intro}{" "}
         <button type="button" onClick={() => setOpen(true)} className="quiet-link text-ivory">
-          {t("cancelRead")}
+          {linkLabel}
         </button>
       </p>
 

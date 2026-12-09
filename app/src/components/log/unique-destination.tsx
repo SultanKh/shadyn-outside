@@ -10,7 +10,7 @@ export function UniqueDestination({ section }: { section: SiteSection }) {
       <div className="pointer-events-none absolute inset-0 bg-navy/35" aria-hidden />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-navy/70" aria-hidden />
 
-      <div className="px-[var(--page-gutter)] pb-16 pt-40">
+      <div className="relative z-10 px-[var(--page-gutter)] pb-16 pt-40">
         <h2 className="face-display text-[clamp(2.2rem,6.4vw,5rem)] text-ivory">{section.title}</h2>
         <p className="mt-6 max-w-[46ch] text-mist">{section.body}</p>
       </div>

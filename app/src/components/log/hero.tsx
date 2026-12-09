@@ -63,11 +63,11 @@ export function Hero({ section }: { section: SiteSection }) {
         <img
           src={image}
           alt={photo?.alt || section.imageAlt}
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
         />
       ) : video ? (
         <video
-          className="absolute inset-0 -z-10 h-full w-full object-cover opacity-90"
+          className="absolute inset-0 -z-10 h-full w-full object-cover"
           src={video}
           poster={image || undefined}
           autoPlay
@@ -77,8 +77,6 @@ export function Hero({ section }: { section: SiteSection }) {
           preload="metadata"
         />
       ) : null}
-      <div className="absolute inset-0 -z-10 bg-navy/40" aria-hidden />
-      <div className="absolute inset-x-0 bottom-0 -z-10 h-1/2 bg-navy/60" aria-hidden />
 
       <div className="px-[var(--page-gutter)]">
         <h1 className="face-display text-ivory">

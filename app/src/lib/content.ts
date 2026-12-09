@@ -305,3 +305,90 @@ export function specsFromText(
 export function specsToText(specs: { label: string; value: string }[]): string {
   return specs.map((spec) => `${spec.label} | ${spec.value}`).join("\n");
 }
+
+export const footerFields = [
+  "brand",
+  "tagline",
+  "tripsLabel",
+  "upcomingLabel",
+  "aboutLabel",
+  "contactLabel",
+  "email",
+  "places",
+  "cancelIntro",
+  "cancelLink",
+  "credit",
+] as const;
+
+export type FooterField = (typeof footerFields)[number];
+
+export type FooterCopy = Record<FooterField, string>;
+
+export type SiteFooterContent = {
+  en: FooterCopy;
+  ar: FooterCopy;
+};
+
+export const defaultFooter: SiteFooterContent = {
+  en: {
+    brand: "Outside With Shadyn",
+    tagline: "Guided hikes in South Africa and the Swiss Alps.",
+    tripsLabel: "Trips",
+    upcomingLabel: "Upcoming trips",
+    aboutLabel: "About",
+    contactLabel: "Contact",
+    email: "hello@outsidewithshadyn.com",
+    places: "Cape Town and Interlaken",
+    cancelIntro: "Places are held with a deposit, and every departure runs on the same terms.",
+    cancelLink: "Read the cancellation terms",
+    credit: "Outside With Shadyn, guided hikes, 2026",
+  },
+  ar: {
+    brand: "Outside With Shadyn",
+    tagline: "رحلات مشي برفقة دليل في جنوب أفريقيا وجبال الألب السويسرية.",
+    tripsLabel: "الرحلات",
+    upcomingLabel: "الرحلات القادمة",
+    aboutLabel: "عنّا",
+    contactLabel: "تواصل",
+    email: "hello@outsidewithshadyn.com",
+    places: "كيب تاون وإنترلاكن",
+    cancelIntro: "تُحجز الأماكن بعربون، وكل رحلة تسير على الشروط نفسها.",
+    cancelLink: "اقرأ شروط الإلغاء",
+    credit: "Outside With Shadyn، رحلات مشي برفقة دليل، ٢٠٢٦",
+  },
+};
+
+const footerCopySchema = z.object({
+  brand: z.string().max(120),
+  tagline: z.string().max(400),
+  tripsLabel: z.string().max(80),
+  upcomingLabel: z.string().max(80),
+  aboutLabel: z.string().max(80),
+  contactLabel: z.string().max(80),
+  email: z.string().max(160),
+  places: z.string().max(160),
+  cancelIntro: z.string().max(500),
+  cancelLink: z.string().max(160),
+  credit: z.string().max(240),
+});
+
+export const footerInputSchema = z.object({
+  en: footerCopySchema,
+  ar: footerCopySchema,
+});
+
+export type FooterInput = z.infer<typeof footerInputSchema>;
+
+export function localizeFooter(footer: SiteFooterContent, locale: Locale): FooterCopy {
+  if (locale !== "ar") return footer.en;
+  const copy = { ...footer.ar };
+  for (const field of footerFields) {
+    if (!copy[field].trim()) copy[field] = footer.en[field];
+  }
+  return copy;
+}
+
+export function footerMailto(email: string): string {
+  const trimmed = email.trim();
+  return trimmed.includes("@") ? `mailto:${trimmed}` : "mailto:hello@outsidewithshadyn.com";
+}

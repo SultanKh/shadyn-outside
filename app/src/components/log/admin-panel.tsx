@@ -12,8 +12,9 @@ import {
   reorderUpcomingTrip,
   saveUpcomingTrip,
 } from "../../lib/api/content.functions";
-import { specsToText, type SiteSection, type StorageKind } from "../../lib/content";
+import { specsToText, type SiteFooterContent, type SiteSection, type StorageKind } from "../../lib/content";
 import { slugifyTripId, type Trip } from "../../lib/trips";
+import { FooterEditor } from "./footer-editor";
 import { HomepageEditor } from "./homepage-editor";
 import { PhotoSet } from "./photo-set";
 import { SectionBreaker } from "./section-breaker";
@@ -25,6 +26,7 @@ type AdminData =
       storage: StorageKind;
       sections: SiteSection[];
       trips: Trip[];
+      footer: SiteFooterContent;
     };
 
 const fieldClass =
@@ -105,16 +107,29 @@ function AdminLogin() {
   );
 }
 
-type AdminView = "homepage" | "upcoming";
+type AdminView = "homepage" | "upcoming" | "footer";
 
 function viewFromHash(hash: string): AdminView {
   const value = hash.replace(/^#/, "").toLowerCase();
   if (value === "upcomingtrip" || value === "upcoming-trip" || value === "trips") return "upcoming";
+  if (value === "footer") return "footer";
   return "homepage";
 }
 
 function hashForView(view: AdminView): string {
-  return view === "homepage" ? "homepage" : "upcoming-trip";
+  if (view === "upcoming") return "upcoming-trip";
+  if (view === "footer") return "footer";
+  return "homepage";
+}
+
+function viewNote(view: AdminView): string {
+  if (view === "homepage") {
+    return "Each block is the homepage itself. Click a line to change it. Edit, at the right, uploads the photos.";
+  }
+  if (view === "footer") {
+    return "These are the words in the footer. The links stay put. Switch EN / AR to edit each language.";
+  }
+  return "These are the departures on the trips page. Each one can hold several photos.";
 }
 
 function AdminEditor({
@@ -204,16 +219,26 @@ function AdminEditor({
           >
             Upcoming trips
           </button>
+          <button
+            type="button"
+            aria-current={view === "footer" ? "page" : undefined}
+            onClick={() => openView("footer")}
+            className={`face-display -mb-0.5 border-b-2 pb-4 text-[clamp(2rem,5vw,3.2rem)] leading-none ${
+              view === "footer" ? "border-clay text-ivory" : "border-transparent text-mist/70 hover:text-ivory"
+            }`}
+          >
+            Footer
+          </button>
         </nav>
-        <p className="mt-5 max-w-[52ch] text-mist">
-          {view === "homepage"
-            ? "Each block is the homepage itself. Click a line to change it. Edit, at the right, uploads the photos."
-            : "These are the departures on the trips page. Each one can hold several photos."}
-        </p>
+        <p className="mt-5 max-w-[52ch] text-mist">{viewNote(view)}</p>
       </div>
 
       <section hidden={view !== "homepage"} aria-label="Homepage">
         <HomepageEditor sections={data.sections} />
+      </section>
+
+      <section hidden={view !== "footer"} aria-label="Footer">
+        <FooterEditor footer={data.footer} />
       </section>
 
       <section hidden={view !== "upcoming"} aria-label="Upcoming trips" className="-mx-[var(--page-gutter)] mt-10">
