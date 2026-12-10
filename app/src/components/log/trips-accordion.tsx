@@ -65,6 +65,7 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                     name={trip.name}
                     route={trip.route}
                     dates={trip.dates}
+                    stops={trip.stops}
                     paused={hoveredId === trip.id}
                   />
                 </div>

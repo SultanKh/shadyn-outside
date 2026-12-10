@@ -279,6 +279,7 @@ function TripForm({ trip, isFirst, isLast }: { trip: Trip; isFirst: boolean; isL
         includedText: trip.included.join("\n"),
         notIncludedText: trip.notIncluded.join("\n"),
         specsText: specsToText(trip.specs),
+        stopsText: trip.stops.join("\n"),
         nameAr: trip.nameAr,
         routeAr: trip.routeAr,
         datesAr: trip.datesAr,
@@ -287,6 +288,7 @@ function TripForm({ trip, isFirst, isLast }: { trip: Trip; isFirst: boolean; isL
         includedTextAr: trip.includedAr.join("\n"),
         notIncludedTextAr: trip.notIncludedAr.join("\n"),
         specsTextAr: specsToText(trip.specsAr),
+        stopsTextAr: trip.stopsAr.join("\n"),
         photos: trip.gallery.map((photo) => ({ src: photo.src, alt: photo.alt })),
       }}
     />
@@ -317,6 +319,7 @@ function NewTripForm() {
         includedText: "",
         notIncludedText: "",
         specsText: "",
+        stopsText: "",
         nameAr: "",
         routeAr: "",
         datesAr: "",
@@ -325,6 +328,7 @@ function NewTripForm() {
         includedTextAr: "",
         notIncludedTextAr: "",
         specsTextAr: "",
+        stopsTextAr: "",
         photos: [],
       }}
       onCreated={() => setOpen(false)}
@@ -342,6 +346,7 @@ type TripDraft = {
   includedText: string;
   notIncludedText: string;
   specsText: string;
+  stopsText: string;
   nameAr: string;
   routeAr: string;
   datesAr: string;
@@ -350,6 +355,7 @@ type TripDraft = {
   includedTextAr: string;
   notIncludedTextAr: string;
   specsTextAr: string;
+  stopsTextAr: string;
   photos: { src: string; alt: string }[];
 };
 
@@ -396,6 +402,7 @@ function TripFields({
           includedText: draft.includedText,
           notIncludedText: draft.notIncludedText,
           specsText: draft.specsText,
+          stopsText: draft.stopsText,
           nameAr: draft.nameAr,
           routeAr: draft.routeAr,
           datesAr: draft.datesAr,
@@ -404,6 +411,7 @@ function TripFields({
           includedTextAr: draft.includedTextAr,
           notIncludedTextAr: draft.notIncludedTextAr,
           specsTextAr: draft.specsTextAr,
+          stopsTextAr: draft.stopsTextAr,
           photos: draft.photos.filter((photo) => photo.src),
           creating,
         },
@@ -511,6 +519,15 @@ function TripFields({
           ) : null}
           <p className="face-mono text-steel">English</p>
           <TextField label="Destination" value={draft.destination} onChange={(value) => setField("destination", value)} />
+          <TextField
+            label="Stops, one name each"
+            value={draft.stopsText}
+            onChange={(value) => setField("stopsText", value)}
+            multiline
+          />
+          <p className="mt-2 max-w-[52ch] text-[0.95rem] text-mist">
+            These sit on the trip photo while someone browses, in this order. Eight names at most.
+          </p>
           <TextField label="Summary" value={draft.summary} onChange={(value) => setField("summary", value)} multiline />
           <TextField
             label="Including, one line each"
@@ -542,6 +559,13 @@ function TripFields({
               label="Destination"
               value={draft.destinationAr}
               onChange={(value) => setField("destinationAr", value)}
+              dir="rtl"
+            />
+            <TextField
+              label="Stops, one name each"
+              value={draft.stopsTextAr}
+              onChange={(value) => setField("stopsTextAr", value)}
+              multiline
               dir="rtl"
             />
             <TextField

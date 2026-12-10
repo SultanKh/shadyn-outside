@@ -239,6 +239,7 @@ export async function ensureLocaleColumns(db: SqlDatabase): Promise<void> {
   await addColumns(db, "site_sections", sectionArabicColumns);
   await addColumns(db, "section_photos", ["alt_ar"]);
   await addColumns(db, "trips", tripArabicColumns);
+  await addColumns(db, "trips", ["stops_json", "stops_ar_json"]);
   await seedArabicSections(db);
   await ensureShadowColumn(db);
 }

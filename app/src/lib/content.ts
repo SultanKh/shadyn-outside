@@ -289,6 +289,7 @@ export const tripInputSchema = z.object({
   includedText: z.string().max(4000),
   notIncludedText: z.string().max(4000),
   specsText: z.string().max(2000),
+  stopsText: z.string().max(800).optional().default(""),
   nameAr: z.string().max(80).optional().default(""),
   routeAr: z.string().max(120).optional().default(""),
   datesAr: z.string().max(80).optional().default(""),
@@ -297,6 +298,7 @@ export const tripInputSchema = z.object({
   includedTextAr: z.string().max(4000).optional().default(""),
   notIncludedTextAr: z.string().max(4000).optional().default(""),
   specsTextAr: z.string().max(2000).optional().default(""),
+  stopsTextAr: z.string().max(800).optional().default(""),
   photos: z.array(tripPhotoSchema).max(5),
   creating: z.boolean(),
 });
@@ -304,6 +306,16 @@ export const tripInputSchema = z.object({
 export type TripInput = z.infer<typeof tripInputSchema>;
 
 export type StorageKind = "remote" | "local" | "none";
+
+export const maxStops = 8;
+export const maxStopLength = 40;
+
+export function stopsFromText(value: string): { ok: true; stops: string[] } | { ok: false } {
+  const stops = linesFromText(value);
+  if (stops.length > maxStops) return { ok: false };
+  if (stops.some((stop) => stop.length > maxStopLength)) return { ok: false };
+  return { ok: true, stops };
+}
 
 export function linesFromText(value: string): string[] {
   return value

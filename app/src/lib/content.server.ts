@@ -16,6 +16,7 @@ import {
   type SiteSection,
   type StorageKind,
   type TripInput,
+  stopsFromText,
 } from "./content";
 import { isMissingTable, openDatabase, type SqlDatabase } from "./db.server";
 import { tripIdPattern, trips as defaultTrips, type Trip, slugifyTripId } from "./trips";
@@ -60,9 +61,9 @@ export async function readTrips(): Promise<Trip[]> {
     const rows = await db
       .prepare(
         `SELECT id, sort_order, name, route, dates, destination, summary,
-                included_json, not_included_json, specs_json,
+                included_json, not_included_json, specs_json, stops_json,
                 name_ar, route_ar, dates_ar, destination_ar, summary_ar,
-                included_ar_json, not_included_ar_json, specs_ar_json
+                included_ar_json, not_included_ar_json, specs_ar_json, stops_ar_json
          FROM trips
          ORDER BY sort_order ASC, name ASC`,
       )
@@ -302,6 +303,11 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
   if (!specs) return { ok: false, error: "Write each fact as Label | Value." };
   const specsAr = specsFromText(input.specsTextAr);
   if (!specsAr) return { ok: false, error: "Write each Arabic fact as Label | Value." };
+  const parsedStops = stopsFromText(input.stopsText);
+  const parsedStopsAr = stopsFromText(input.stopsTextAr);
+  if (!parsedStops.ok || !parsedStopsAr.ok) {
+    return { ok: false, error: "Keep the stop list to eight names, each under 40 characters." };
+  }
 
   const photos = normalizePhotos(input.photos, 5);
   if (photos === null) {
@@ -322,10 +328,10 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
     await db
       .prepare(
         `INSERT INTO trips (
-           id, sort_order, name, route, dates, destination, summary, included_json, not_included_json, specs_json,
+           id, sort_order, name, route, dates, destination, summary, included_json, not_included_json, specs_json, stops_json,
            name_ar, route_ar, dates_ar, destination_ar, summary_ar,
-           included_ar_json, not_included_ar_json, specs_ar_json
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           included_ar_json, not_included_ar_json, specs_ar_json, stops_ar_json
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            route = excluded.route,
@@ -335,6 +341,7 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
            included_json = excluded.included_json,
            not_included_json = excluded.not_included_json,
            specs_json = excluded.specs_json,
+           stops_json = excluded.stops_json,
            name_ar = excluded.name_ar,
            route_ar = excluded.route_ar,
            dates_ar = excluded.dates_ar,
@@ -342,7 +349,8 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
            summary_ar = excluded.summary_ar,
            included_ar_json = excluded.included_ar_json,
            not_included_ar_json = excluded.not_included_ar_json,
-           specs_ar_json = excluded.specs_ar_json`,
+           specs_ar_json = excluded.specs_ar_json,
+           stops_ar_json = excluded.stops_ar_json`,
       )
       .bind(
         id,
@@ -355,6 +363,7 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
         JSON.stringify(included),
         JSON.stringify(notIncluded),
         JSON.stringify(specs),
+        JSON.stringify(parsedStops.stops),
         input.nameAr.trim(),
         input.routeAr.trim(),
         input.datesAr.trim(),
@@ -363,6 +372,7 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
         JSON.stringify(includedAr),
         JSON.stringify(notIncludedAr),
         JSON.stringify(specsAr),
+        JSON.stringify(parsedStopsAr.stops),
       )
       .run();
 
@@ -513,6 +523,7 @@ function tripFromRow(row: Record<string, unknown>, gallery: { src: string; alt: 
     included: stringList(row, "included_json"),
     notIncluded: stringList(row, "not_included_json"),
     specs: specList(row, "specs_json"),
+    stops: stringList(row, "stops_json"),
     gallery,
     nameAr: text(row, "name_ar"),
     routeAr: text(row, "route_ar"),
@@ -522,6 +533,7 @@ function tripFromRow(row: Record<string, unknown>, gallery: { src: string; alt: 
     includedAr: stringList(row, "included_ar_json"),
     notIncludedAr: stringList(row, "not_included_ar_json"),
     specsAr: specList(row, "specs_ar_json"),
+    stopsAr: stringList(row, "stops_ar_json"),
   };
 }
 

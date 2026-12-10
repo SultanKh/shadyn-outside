@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { useLocale } from "./locale-provider";
 import { NextArrow } from "./photo-slide";
 
 type SlideImage = { src: string; alt: string };
@@ -15,14 +16,17 @@ export function TripSlideDeck({
   name,
   route,
   dates,
+  stops,
   paused = false,
 }: {
   images: SlideImage[];
   name: string;
   route: string;
   dates: string;
+  stops: string[];
   paused?: boolean;
 }) {
+  const { t } = useLocale();
   const [index, setIndex] = useState(0);
   const count = images.length;
 
@@ -44,7 +48,10 @@ export function TripSlideDeck({
       <div className="pointer-events-none relative z-30">
         <div className="relative grid aspect-[4/3] place-items-end bg-ocean p-6 sm:aspect-[16/10] md:aspect-[16/9]">
           <span className="date-ribbon pointer-events-none absolute start-4 top-4 md:start-6 md:top-6">{dates}</span>
-          <h2 className="face-display text-[clamp(2.1rem,6.4vw,5rem)] text-ivory">{name}</h2>
+          <div className="pointer-events-none absolute bottom-5 start-5 end-16 md:bottom-7 md:start-8">
+            <StopLabels stops={stops} label={t("stops")} />
+            <h2 className="face-display text-[clamp(2.1rem,6.4vw,5rem)] text-ivory">{name}</h2>
+          </div>
         </div>
         <div className="mt-3 flex items-baseline justify-between gap-4">
           <span className="face-mono text-steel">{route}</span>
@@ -88,12 +95,15 @@ export function TripSlideDeck({
           {dates}
         </span>
 
-        <h2 className="pointer-events-none absolute bottom-5 start-5 end-16 face-display text-[clamp(2.1rem,6.4vw,5rem)] md:bottom-7 md:start-8">
-          <span className="block text-ivory/85">{name}</span>
-          <span aria-hidden className="absolute inset-0 block text-ivory mix-blend-overlay">
-            {name}
-          </span>
-        </h2>
+        <div className="pointer-events-none absolute bottom-5 start-5 end-16 z-10 md:bottom-7 md:start-8">
+          <StopLabels stops={stops} label={t("stops")} />
+          <h2 className="relative face-display text-[clamp(2.1rem,6.4vw,5rem)]">
+            <span className="block text-ivory/85">{name}</span>
+            <span aria-hidden className="absolute inset-0 block text-ivory mix-blend-overlay">
+              {name}
+            </span>
+          </h2>
+        </div>
 
         {count > 1 ? (
           <NextArrow onClick={() => setIndex((current) => (current + 1) % count)} />
@@ -107,5 +117,19 @@ export function TripSlideDeck({
         </span>
       </div>
     </div>
+  );
+}
+
+function StopLabels({ stops, label }: { stops: string[]; label: string }) {
+  if (stops.length === 0) return null;
+  return (
+    <ul aria-label={label} className="mb-3 flex max-w-full flex-wrap gap-2">
+      {stops.map((stop, index) => (
+        <li key={`${stop}-${index}`} className="stop-label">
+          <span aria-hidden className="stop-label-mark" />
+          {stop}
+        </li>
+      ))}
+    </ul>
   );
 }

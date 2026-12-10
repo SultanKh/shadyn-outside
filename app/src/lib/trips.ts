@@ -10,6 +10,7 @@ export type Trip = {
   included: string[];
   notIncluded: string[];
   specs: { label: string; value: string }[];
+  stops: string[];
   gallery: { src: string; alt: string }[];
   nameAr: string;
   routeAr: string;
@@ -19,6 +20,7 @@ export type Trip = {
   includedAr: string[];
   notIncludedAr: string[];
   specsAr: { label: string; value: string }[];
+  stopsAr: string[];
 };
 
 const emptyArabic = {
@@ -30,6 +32,7 @@ const emptyArabic = {
   includedAr: [] as string[],
   notIncludedAr: [] as string[],
   specsAr: [] as { label: string; value: string }[],
+  stopsAr: [] as string[],
 };
 
 export const trips: Trip[] = [
@@ -58,6 +61,7 @@ export const trips: Trip[] = [
       { label: "Group", value: "8 hikers" },
       { label: "Grade", value: "Long days, heavy packs" },
     ],
+    stops: [],
     gallery: [
       { src: "/assets/gallery/patagonia-1.jpg", alt: "Granite towers of Torres del Paine at first light" },
       { src: "/assets/gallery/patagonia-2.jpg", alt: "Glacier lake under a grey Patagonian sky" },
@@ -90,6 +94,7 @@ export const trips: Trip[] = [
       { label: "Group", value: "8 hikers" },
       { label: "Grade", value: "River crossings, long light" },
     ],
+    stops: [],
     gallery: [
       { src: "/assets/gallery/iceland-1.jpg", alt: "Rhyolite highland ridge in Iceland" },
       { src: "/assets/gallery/iceland-2.jpg", alt: "Waterfall dropping into a mossy Icelandic gorge" },
@@ -122,6 +127,7 @@ export const trips: Trip[] = [
       { label: "Group", value: "6 hikers" },
       { label: "Grade", value: "Exposed, harnessed" },
     ],
+    stops: [],
     gallery: [
       { src: "/assets/gallery/dolomites-1.jpg", alt: "Via ferrata cable line on a Dolomites ridge" },
       { src: "/assets/gallery/dolomites-2.jpg", alt: "Limestone towers above Cortina" },
@@ -147,6 +153,7 @@ export function localizeTrip(trip: Trip, locale: Locale): Trip {
     included: trip.includedAr.length ? trip.includedAr : trip.included,
     notIncluded: trip.notIncludedAr.length ? trip.notIncludedAr : trip.notIncluded,
     specs: trip.specsAr.length ? trip.specsAr : trip.specs,
+    stops: trip.stopsAr.length ? trip.stopsAr : trip.stops,
   };
 }
 

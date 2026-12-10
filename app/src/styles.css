@@ -80,7 +80,8 @@ html[lang="ar"] {
 
 html[lang="ar"] .face-display,
 html[lang="ar"] .face-mono,
-html[lang="ar"] .date-ribbon {
+html[lang="ar"] .date-ribbon,
+html[lang="ar"] .stop-label {
   letter-spacing: 0;
 }
 
@@ -125,6 +126,30 @@ html[dir="rtl"] .date-ribbon {
 /* Trip photos share one film grade so the galleries read as one set. */
 .photo-grade {
   filter: saturate(0.94) contrast(1.06) brightness(0.96);
+}
+
+/* Stop labels: clay chips on the trip photo, one place name each, in route order. */
+.stop-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 100%;
+  background: #d47a55;
+  color: #26343d;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 0.7rem;
+  line-height: 1.2;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 0.42rem 0.62rem 0.38rem;
+}
+
+.stop-label-mark {
+  width: 0.38rem;
+  height: 0.38rem;
+  flex-shrink: 0;
+  background: #26343d;
 }
 
 /* Date ribbon: a bold clay band cut with a swallowtail end, pinned on the photo. */
