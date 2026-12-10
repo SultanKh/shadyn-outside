@@ -35,6 +35,8 @@ export type SiteSection = {
   captionSecondaryAr: string;
   ctaLabelAr: string;
   imageAltAr: string;
+  shadow: number;
+  shadowReach: number;
   photos?: SectionPhoto[];
 };
 
@@ -54,6 +56,8 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/hero-still.jpg",
     imageAlt: "Two hikers on a cliff path above a rough sea",
     videoUrl: "/assets/hero-loop.mp4",
+    shadow: 0,
+    shadowReach: 50,
     titleAr: "في الخارج",
     titleSecondaryAr: "مع Shadyn",
     bodyAr: "رحلات مشي برفقة دليل في جنوب أفريقيا وجبال الألب السويسرية. ثمانية أشخاص، أيام طويلة، بلا جولات بالحافلات.",
@@ -78,6 +82,8 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/unique-destination.jpg",
     imageAlt: "Remote slot canyon opening onto a still glacial lake",
     videoUrl: "",
+    shadow: 70,
+    shadowReach: 67,
     titleAr: "وجهة فريدة",
     titleSecondaryAr: "",
     bodyAr: "مكان لا تصل إليه الحافلات. يمشي Shadyn المسار قبل أشهر من وصولك، ولا يفتح الرحلة إلا حين يكون المسار جاهزاً.",
@@ -102,6 +108,8 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/with-a-guide.jpg",
     imageAlt: "Shadyn pointing out the route to two hikers on a ridge",
     videoUrl: "",
+    shadow: 60,
+    shadowReach: 50,
     titleAr: "مع دليل",
     titleSecondaryAr: "",
     bodyAr: "كل رحلة يقودها Shadyn. يعرف أين الماء، ومتى ينقلب الطقس، وأي ممر يُترك حين تنخفض الغيوم.",
@@ -126,6 +134,8 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "/assets/lifetime-memories.jpg",
     imageAlt: "Hikers sharing dinner from a stove at dusk above a valley",
     videoUrl: "",
+    shadow: 0,
+    shadowReach: 100,
     titleAr: "ذكريات العمر",
     titleSecondaryAr: "",
     bodyAr: "",
@@ -150,6 +160,8 @@ export const defaultSections: SiteSection[] = [
     imageUrl: "",
     imageAlt: "",
     videoUrl: "",
+    shadow: 55,
+    shadowReach: 100,
     titleAr: "الرحلات القادمة",
     titleSecondaryAr: "",
     bodyAr: "",
@@ -193,6 +205,11 @@ export function localizeSection(section: SiteSection, locale: Locale): SiteSecti
 
 function pickCopy(arabic: string, english: string): string {
   return arabic.trim() ? arabic : english;
+}
+
+export function clampShadow(level: number): number {
+  if (!Number.isFinite(level)) return 0;
+  return Math.max(0, Math.min(100, Math.round(level)));
 }
 
 export function sectionById(sections: SiteSection[], id: SectionId): SiteSection {
@@ -242,6 +259,8 @@ export const sectionInputSchema = z.object({
   imageAlt: z.string().max(240),
   imageAltAr: z.string().max(240),
   videoUrl: z.string().max(500),
+  shadow: z.number().int().min(0).max(100),
+  shadowReach: z.number().int().min(0).max(100),
   photos: z
     .array(
       z.object({
@@ -270,6 +289,14 @@ export const tripInputSchema = z.object({
   includedText: z.string().max(4000),
   notIncludedText: z.string().max(4000),
   specsText: z.string().max(2000),
+  nameAr: z.string().max(80).optional().default(""),
+  routeAr: z.string().max(120).optional().default(""),
+  datesAr: z.string().max(80).optional().default(""),
+  destinationAr: z.string().max(160).optional().default(""),
+  summaryAr: z.string().max(800).optional().default(""),
+  includedTextAr: z.string().max(4000).optional().default(""),
+  notIncludedTextAr: z.string().max(4000).optional().default(""),
+  specsTextAr: z.string().max(2000).optional().default(""),
   photos: z.array(tripPhotoSchema).max(5),
   creating: z.boolean(),
 });

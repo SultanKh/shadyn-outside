@@ -279,6 +279,14 @@ function TripForm({ trip, isFirst, isLast }: { trip: Trip; isFirst: boolean; isL
         includedText: trip.included.join("\n"),
         notIncludedText: trip.notIncluded.join("\n"),
         specsText: specsToText(trip.specs),
+        nameAr: trip.nameAr,
+        routeAr: trip.routeAr,
+        datesAr: trip.datesAr,
+        destinationAr: trip.destinationAr,
+        summaryAr: trip.summaryAr,
+        includedTextAr: trip.includedAr.join("\n"),
+        notIncludedTextAr: trip.notIncludedAr.join("\n"),
+        specsTextAr: specsToText(trip.specsAr),
         photos: trip.gallery.map((photo) => ({ src: photo.src, alt: photo.alt })),
       }}
     />
@@ -309,6 +317,14 @@ function NewTripForm() {
         includedText: "",
         notIncludedText: "",
         specsText: "",
+        nameAr: "",
+        routeAr: "",
+        datesAr: "",
+        destinationAr: "",
+        summaryAr: "",
+        includedTextAr: "",
+        notIncludedTextAr: "",
+        specsTextAr: "",
         photos: [],
       }}
       onCreated={() => setOpen(false)}
@@ -326,6 +342,14 @@ type TripDraft = {
   includedText: string;
   notIncludedText: string;
   specsText: string;
+  nameAr: string;
+  routeAr: string;
+  datesAr: string;
+  destinationAr: string;
+  summaryAr: string;
+  includedTextAr: string;
+  notIncludedTextAr: string;
+  specsTextAr: string;
   photos: { src: string; alt: string }[];
 };
 
@@ -372,6 +396,14 @@ function TripFields({
           includedText: draft.includedText,
           notIncludedText: draft.notIncludedText,
           specsText: draft.specsText,
+          nameAr: draft.nameAr,
+          routeAr: draft.routeAr,
+          datesAr: draft.datesAr,
+          destinationAr: draft.destinationAr,
+          summaryAr: draft.summaryAr,
+          includedTextAr: draft.includedTextAr,
+          notIncludedTextAr: draft.notIncludedTextAr,
+          specsTextAr: draft.specsTextAr,
           photos: draft.photos.filter((photo) => photo.src),
           creating,
         },
@@ -437,6 +469,7 @@ function TripFields({
             setStatus("idle");
           }}
         />
+        <p className="face-mono mt-6 text-steel">English</p>
         <InlineField
           label="Name"
           value={draft.name}
@@ -476,6 +509,7 @@ function TripFields({
               />
             </label>
           ) : null}
+          <p className="face-mono text-steel">English</p>
           <TextField label="Destination" value={draft.destination} onChange={(value) => setField("destination", value)} />
           <TextField label="Summary" value={draft.summary} onChange={(value) => setField("summary", value)} multiline />
           <TextField
@@ -496,6 +530,49 @@ function TripFields({
             onChange={(value) => setField("specsText", value)}
             multiline
           />
+          <div className="mt-10 border-t border-mist/20 pt-8">
+            <p className="face-mono text-steel">Arabic</p>
+            <p className="mt-2 max-w-[52ch] text-[0.95rem] text-mist">
+              Type the Arabic yourself. A blank field keeps the English text when Arabic is selected. Photos above are shared.
+            </p>
+            <TextField label="Name" value={draft.nameAr} onChange={(value) => setField("nameAr", value)} dir="rtl" />
+            <TextField label="Route" value={draft.routeAr} onChange={(value) => setField("routeAr", value)} dir="rtl" />
+            <TextField label="Dates" value={draft.datesAr} onChange={(value) => setField("datesAr", value)} dir="rtl" />
+            <TextField
+              label="Destination"
+              value={draft.destinationAr}
+              onChange={(value) => setField("destinationAr", value)}
+              dir="rtl"
+            />
+            <TextField
+              label="Summary"
+              value={draft.summaryAr}
+              onChange={(value) => setField("summaryAr", value)}
+              multiline
+              dir="rtl"
+            />
+            <TextField
+              label="Including, one line each"
+              value={draft.includedTextAr}
+              onChange={(value) => setField("includedTextAr", value)}
+              multiline
+              dir="rtl"
+            />
+            <TextField
+              label="Not including, one line each"
+              value={draft.notIncludedTextAr}
+              onChange={(value) => setField("notIncludedTextAr", value)}
+              multiline
+              dir="rtl"
+            />
+            <TextField
+              label="Facts, as Label | Value"
+              value={draft.specsTextAr}
+              onChange={(value) => setField("specsTextAr", value)}
+              multiline
+              dir="rtl"
+            />
+          </div>
           {error ? (
             <p role="alert" className="mt-6 border-l-2 border-sand pl-4 text-[0.95rem] text-sand">
               {error}
@@ -542,19 +619,27 @@ function TextField({
   value,
   onChange,
   multiline = false,
+  dir,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   multiline?: boolean;
+  dir?: "rtl" | "ltr";
 }) {
   return (
     <label className="mt-6 flex flex-col gap-1">
       <span className="face-mono text-mist">{label}</span>
       {multiline ? (
-        <textarea value={value} onChange={(event) => onChange(event.target.value)} rows={4} className={fieldClass} />
+        <textarea
+          dir={dir}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          rows={4}
+          className={fieldClass}
+        />
       ) : (
-        <input value={value} onChange={(event) => onChange(event.target.value)} className={fieldClass} />
+        <input dir={dir} value={value} onChange={(event) => onChange(event.target.value)} className={fieldClass} />
       )}
     </label>
   );

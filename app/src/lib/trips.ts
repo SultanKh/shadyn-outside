@@ -1,3 +1,5 @@
+import type { Locale } from "./i18n";
+
 export type Trip = {
   id: string;
   name: string;
@@ -9,6 +11,25 @@ export type Trip = {
   notIncluded: string[];
   specs: { label: string; value: string }[];
   gallery: { src: string; alt: string }[];
+  nameAr: string;
+  routeAr: string;
+  datesAr: string;
+  destinationAr: string;
+  summaryAr: string;
+  includedAr: string[];
+  notIncludedAr: string[];
+  specsAr: { label: string; value: string }[];
+};
+
+const emptyArabic = {
+  nameAr: "",
+  routeAr: "",
+  datesAr: "",
+  destinationAr: "",
+  summaryAr: "",
+  includedAr: [] as string[],
+  notIncludedAr: [] as string[],
+  specsAr: [] as { label: string; value: string }[],
 };
 
 export const trips: Trip[] = [
@@ -42,6 +63,7 @@ export const trips: Trip[] = [
       { src: "/assets/gallery/patagonia-2.jpg", alt: "Glacier lake under a grey Patagonian sky" },
       { src: "/assets/gallery/patagonia-3.jpg", alt: "Wind-bent grass on the Patagonian steppe" },
     ],
+    ...emptyArabic,
   },
   {
     id: "iceland",
@@ -73,6 +95,7 @@ export const trips: Trip[] = [
       { src: "/assets/gallery/iceland-2.jpg", alt: "Waterfall dropping into a mossy Icelandic gorge" },
       { src: "/assets/gallery/iceland-3.jpg", alt: "Steam rising from a geothermal valley" },
     ],
+    ...emptyArabic,
   },
   {
     id: "dolomites",
@@ -104,8 +127,28 @@ export const trips: Trip[] = [
       { src: "/assets/gallery/dolomites-2.jpg", alt: "Limestone towers above Cortina" },
       { src: "/assets/gallery/dolomites-3.jpg", alt: "Alpine hut on a Dolomites meadow" },
     ],
+    ...emptyArabic,
   },
 ];
+
+function pickCopy(arabic: string, english: string): string {
+  return arabic.trim() ? arabic : english;
+}
+
+export function localizeTrip(trip: Trip, locale: Locale): Trip {
+  if (locale !== "ar") return trip;
+  return {
+    ...trip,
+    name: pickCopy(trip.nameAr, trip.name),
+    route: pickCopy(trip.routeAr, trip.route),
+    dates: pickCopy(trip.datesAr, trip.dates),
+    destination: pickCopy(trip.destinationAr, trip.destination),
+    summary: pickCopy(trip.summaryAr, trip.summary),
+    included: trip.includedAr.length ? trip.includedAr : trip.included,
+    notIncluded: trip.notIncludedAr.length ? trip.notIncludedAr : trip.notIncluded,
+    specs: trip.specsAr.length ? trip.specsAr : trip.specs,
+  };
+}
 
 export function tripOptionsFor(list: Trip[]) {
   return list.map((trip) => ({ value: trip.id, label: `${trip.name}, ${trip.route}` }));

@@ -1,4 +1,5 @@
 import {
+  clampShadow,
   defaultFooter,
   defaultSections,
   footerFields,
@@ -31,7 +32,7 @@ export async function readSections(): Promise<SiteSection[]> {
         `SELECT id, sort_order, label, title, title_secondary, body, kicker, caption,
                 caption_secondary, cta_label, cta_href, image_url, image_alt, video_url,
                 title_ar, title_secondary_ar, body_ar, kicker_ar, caption_ar,
-                caption_secondary_ar, cta_label_ar, image_alt_ar
+                caption_secondary_ar, cta_label_ar, image_alt_ar, shadow, shadow_reach
          FROM site_sections
          ORDER BY sort_order ASC`,
       )
@@ -59,7 +60,9 @@ export async function readTrips(): Promise<Trip[]> {
     const rows = await db
       .prepare(
         `SELECT id, sort_order, name, route, dates, destination, summary,
-                included_json, not_included_json, specs_json
+                included_json, not_included_json, specs_json,
+                name_ar, route_ar, dates_ar, destination_ar, summary_ar,
+                included_ar_json, not_included_ar_json, specs_ar_json
          FROM trips
          ORDER BY sort_order ASC, name ASC`,
       )
@@ -196,8 +199,8 @@ export async function saveSection(
            id, sort_order, label, title, title_secondary, body, kicker, caption, caption_secondary,
            cta_label, cta_href, image_url, image_alt, video_url,
            title_ar, title_secondary_ar, body_ar, kicker_ar, caption_ar, caption_secondary_ar,
-           cta_label_ar, image_alt_ar
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           cta_label_ar, image_alt_ar, shadow, shadow_reach
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            title = excluded.title,
            title_secondary = excluded.title_secondary,
@@ -217,7 +220,9 @@ export async function saveSection(
            caption_ar = excluded.caption_ar,
            caption_secondary_ar = excluded.caption_secondary_ar,
            cta_label_ar = excluded.cta_label_ar,
-           image_alt_ar = excluded.image_alt_ar`,
+           image_alt_ar = excluded.image_alt_ar,
+           shadow = excluded.shadow,
+           shadow_reach = excluded.shadow_reach`,
       )
       .bind(
         input.id,
@@ -242,6 +247,8 @@ export async function saveSection(
         input.captionSecondaryAr.trim(),
         input.ctaLabelAr.trim(),
         imageAltAr,
+        input.shadow,
+        input.shadowReach,
       )
       .run();
     await db.prepare("DELETE FROM section_photos WHERE section_id = ?").bind(input.id).run();
@@ -281,11 +288,20 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
 
   const included = linesFromText(input.includedText);
   const notIncluded = linesFromText(input.notIncludedText);
-  if (included.some((line) => line.length > 160) || notIncluded.some((line) => line.length > 160)) {
+  const includedAr = linesFromText(input.includedTextAr);
+  const notIncludedAr = linesFromText(input.notIncludedTextAr);
+  if (
+    included.some((line) => line.length > 160) ||
+    notIncluded.some((line) => line.length > 160) ||
+    includedAr.some((line) => line.length > 160) ||
+    notIncludedAr.some((line) => line.length > 160)
+  ) {
     return { ok: false, error: "Keep each included line under 160 characters." };
   }
   const specs = specsFromText(input.specsText);
   if (!specs) return { ok: false, error: "Write each fact as Label | Value." };
+  const specsAr = specsFromText(input.specsTextAr);
+  if (!specsAr) return { ok: false, error: "Write each Arabic fact as Label | Value." };
 
   const photos = normalizePhotos(input.photos, 5);
   if (photos === null) {
@@ -306,8 +322,10 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
     await db
       .prepare(
         `INSERT INTO trips (
-           id, sort_order, name, route, dates, destination, summary, included_json, not_included_json, specs_json
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           id, sort_order, name, route, dates, destination, summary, included_json, not_included_json, specs_json,
+           name_ar, route_ar, dates_ar, destination_ar, summary_ar,
+           included_ar_json, not_included_ar_json, specs_ar_json
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            route = excluded.route,
@@ -316,7 +334,15 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
            summary = excluded.summary,
            included_json = excluded.included_json,
            not_included_json = excluded.not_included_json,
-           specs_json = excluded.specs_json`,
+           specs_json = excluded.specs_json,
+           name_ar = excluded.name_ar,
+           route_ar = excluded.route_ar,
+           dates_ar = excluded.dates_ar,
+           destination_ar = excluded.destination_ar,
+           summary_ar = excluded.summary_ar,
+           included_ar_json = excluded.included_ar_json,
+           not_included_ar_json = excluded.not_included_ar_json,
+           specs_ar_json = excluded.specs_ar_json`,
       )
       .bind(
         id,
@@ -329,6 +355,14 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
         JSON.stringify(included),
         JSON.stringify(notIncluded),
         JSON.stringify(specs),
+        input.nameAr.trim(),
+        input.routeAr.trim(),
+        input.datesAr.trim(),
+        input.destinationAr.trim(),
+        input.summaryAr.trim(),
+        JSON.stringify(includedAr),
+        JSON.stringify(notIncludedAr),
+        JSON.stringify(specsAr),
       )
       .run();
 
@@ -463,6 +497,8 @@ function sectionFromRow(row: Record<string, unknown>): SiteSection | null {
     captionSecondaryAr: text(row, "caption_secondary_ar"),
     ctaLabelAr: text(row, "cta_label_ar"),
     imageAltAr: text(row, "image_alt_ar"),
+    shadow: clampShadow(numberValue(row, "shadow")),
+    shadowReach: clampShadow(numberValue(row, "shadow_reach")),
   };
 }
 
@@ -478,6 +514,14 @@ function tripFromRow(row: Record<string, unknown>, gallery: { src: string; alt: 
     notIncluded: stringList(row, "not_included_json"),
     specs: specList(row, "specs_json"),
     gallery,
+    nameAr: text(row, "name_ar"),
+    routeAr: text(row, "route_ar"),
+    datesAr: text(row, "dates_ar"),
+    destinationAr: text(row, "destination_ar"),
+    summaryAr: text(row, "summary_ar"),
+    includedAr: stringList(row, "included_ar_json"),
+    notIncludedAr: stringList(row, "not_included_ar_json"),
+    specsAr: specList(row, "specs_ar_json"),
   };
 }
 

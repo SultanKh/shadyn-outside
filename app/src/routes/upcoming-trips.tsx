@@ -7,6 +7,7 @@ import { useLocale } from "../components/log/locale-provider";
 import { fetchTripsPage } from "../lib/api/content.functions";
 import { readLocale } from "../lib/api/locale.functions";
 import { translate } from "../lib/i18n";
+import { localizeTrip, type Trip } from "../lib/trips";
 
 export const Route = createFileRoute("/upcoming-trips")({
   loader: async () => {
@@ -27,7 +28,8 @@ export const Route = createFileRoute("/upcoming-trips")({
 
 function UpcomingTripsPage() {
   const { trips } = Route.useLoaderData();
-  const { t } = useLocale();
+  const { locale, t } = useLocale();
+  const shown = trips.map((trip: Trip) => localizeTrip(trip, locale));
 
   return (
     <div className="bg-navy">
@@ -40,7 +42,7 @@ function UpcomingTripsPage() {
           <p className="face-mono max-w-[34ch] text-steel">{t("tripsLead")}</p>
         </header>
 
-        <TripsAccordion trips={trips} />
+        <TripsAccordion trips={shown} />
       </main>
       <SiteFooter />
     </div>

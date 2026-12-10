@@ -35,6 +35,12 @@ Open `/admin`. The password is the `ADMIN_PASSWORD` environment variable, set as
 (it is also read from `process.env.ADMIN_PASSWORD` for local vite). Copy `app/.env.example` to
 `app/.env` for local sign-in. Do not commit a real password.
 
+Each homepage section has a Shadow control. Drag it, including all the way to None, then save the section. That level is the dark wash on the public page.
+
+Each trip has its own English fields and Arabic fields. Type both. Photos stay on the trip once.
+Existing English copy is left as the English version, and Arabic starts empty. A blank Arabic
+field keeps the English sentence when a visitor has Arabic selected. Nothing is translated automatically.
+
 Photos are URLs. The site has no upload storage: R2 is off, and the Higgsfield upload packages
 are not in this copy. Use a path such as `/assets/gallery/patagonia-1.jpg`, or an https link.
 

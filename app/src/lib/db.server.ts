@@ -224,13 +224,77 @@ export async function ensureFooter(db: SqlDatabase): Promise<void> {
   }
 }
 
+const tripArabicColumns = [
+  "name_ar",
+  "route_ar",
+  "dates_ar",
+  "destination_ar",
+  "summary_ar",
+  "included_ar_json",
+  "not_included_ar_json",
+  "specs_ar_json",
+] as const;
+
 export async function ensureLocaleColumns(db: SqlDatabase): Promise<void> {
   await addColumns(db, "site_sections", sectionArabicColumns);
   await addColumns(db, "section_photos", ["alt_ar"]);
+  await addColumns(db, "trips", tripArabicColumns);
   await seedArabicSections(db);
+  await ensureShadowColumn(db);
 }
 
-async function addColumns(db: SqlDatabase, table: "site_sections" | "section_photos", columns: readonly string[]) {
+async function ensureShadowColumn(db: SqlDatabase) {
+  try {
+    const rows = await db.prepare("PRAGMA table_info(site_sections)").all();
+    const names = new Set(rows.map((row) => String(row.name ?? "")));
+    if (!names.has("shadow")) {
+      await db.prepare("ALTER TABLE site_sections ADD COLUMN shadow INTEGER NOT NULL DEFAULT 0").run();
+    }
+    const seeded = await db
+      .prepare("SELECT id FROM content_seed WHERE id = ?")
+      .bind("section-shadow-v1")
+      .first();
+    if (!seeded) {
+      for (const section of defaultSections) {
+        if (section.shadow === 0) continue;
+        await db
+          .prepare("UPDATE site_sections SET shadow = ? WHERE id = ? AND shadow = 0")
+          .bind(section.shadow, section.id)
+          .run();
+      }
+      await db.prepare("INSERT OR IGNORE INTO content_seed (id) VALUES (?)").bind("section-shadow-v1").run();
+    }
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
+  await seedShadowReach(db);
+}
+
+async function seedShadowReach(db: SqlDatabase) {
+  const rows = await db.prepare("PRAGMA table_info(site_sections)").all();
+  const names = new Set(rows.map((row) => String(row.name ?? "")));
+  if (!names.has("shadow_reach")) {
+    await db.prepare("ALTER TABLE site_sections ADD COLUMN shadow_reach INTEGER NOT NULL DEFAULT 0").run();
+  }
+  const seeded = await db
+    .prepare("SELECT id FROM content_seed WHERE id = ?")
+    .bind("section-shadow-reach-v1")
+    .first();
+  if (seeded) return;
+  for (const section of defaultSections) {
+    await db
+      .prepare("UPDATE site_sections SET shadow_reach = ? WHERE id = ? AND shadow_reach = 0")
+      .bind(section.shadowReach, section.id)
+      .run();
+  }
+  await db.prepare("INSERT OR IGNORE INTO content_seed (id) VALUES (?)").bind("section-shadow-reach-v1").run();
+}
+
+async function addColumns(
+  db: SqlDatabase,
+  table: "site_sections" | "section_photos" | "trips",
+  columns: readonly string[],
+) {
   try {
     const rows = await db.prepare(`PRAGMA table_info(${table})`).all();
     const names = new Set(rows.map((row) => String(row.name ?? "")));

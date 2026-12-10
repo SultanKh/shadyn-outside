@@ -1,5 +1,6 @@
 import { sectionPhotos, type SiteSection } from "../../lib/content";
 import { PhotoSlide } from "./photo-slide";
+import { NavyWash } from "./shadow-wash";
 
 export function WithAGuide({ section }: { section: SiteSection }) {
   const images = sectionPhotos(section);
@@ -14,7 +15,7 @@ export function WithAGuide({ section }: { section: SiteSection }) {
             className="bg-ocean"
             imgClassName="aspect-[4/5] w-full object-cover sm:aspect-[4/3] md:aspect-[16/10]"
           >
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-navy/60" aria-hidden />
+            <NavyWash level={section.shadow} reach={section.shadowReach} />
             <h2 className="face-display absolute bottom-5 left-5 right-5 text-[clamp(1.9rem,4.6vw,3.4rem)] text-ivory md:bottom-7 md:left-7">
               {section.title}
             </h2>

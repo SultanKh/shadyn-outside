@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 
 import { defaultSections, safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
+import { NavyWash } from "./shadow-wash";
 
 /**
  * Hero: full-screen footage, one title, one line of copy, one link.
@@ -77,6 +78,7 @@ export function Hero({ section }: { section: SiteSection }) {
           preload="metadata"
         />
       ) : null}
+      <NavyWash level={section.shadow} reach={section.shadowReach} />
 
       <div className="px-[var(--page-gutter)]">
         <h1 className="face-display text-ivory">

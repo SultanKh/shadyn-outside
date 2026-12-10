@@ -1,5 +1,6 @@
 import { safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
 import { PhotoSlide } from "./photo-slide";
+import { NavyWash } from "./shadow-wash";
 
 export function UpcomingCta({ section }: { section: SiteSection }) {
   const images = sectionPhotos(section);
@@ -13,7 +14,7 @@ export function UpcomingCta({ section }: { section: SiteSection }) {
       {images.length ? (
         <>
           <PhotoSlide images={images} className="absolute inset-0" imgClassName="h-full w-full object-cover" />
-          <div className="pointer-events-none absolute inset-0 bg-navy/55" aria-hidden />
+          <NavyWash level={section.shadow} reach={section.shadowReach} />
         </>
       ) : (
         <div

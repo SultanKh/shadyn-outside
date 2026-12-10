@@ -2,7 +2,8 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "@tanstack/react-router";
 
 import { saveHomepageSection } from "../../lib/api/content.functions";
-import { safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
+import { clampShadow, safeAssetUrl, sectionPhotos, type SiteSection } from "../../lib/content";
+import { NavyWash } from "./shadow-wash";
 import type { Locale } from "../../lib/i18n";
 import { PhotoSet, type EditablePhoto } from "./photo-set";
 import { PhotoSlide } from "./photo-slide";
@@ -92,6 +93,16 @@ function HomepageSection({ section, editLocale }: { section: SiteSection; editLo
     setStatus("idle");
   }
 
+  function setShadow(level: number) {
+    setDraft((current) => ({ ...current, shadow: clampShadow(level) }));
+    setStatus("idle");
+  }
+
+  function setReach(reach: number) {
+    setDraft((current) => ({ ...current, shadowReach: clampShadow(reach) }));
+    setStatus("idle");
+  }
+
   async function onSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setStatus("saving");
@@ -119,6 +130,8 @@ function HomepageSection({ section, editLocale }: { section: SiteSection; editLo
           imageAlt: photos[0]?.alt || draft.imageAlt,
           imageAltAr: photos[0]?.altAr || draft.imageAltAr,
           videoUrl: draft.videoUrl,
+          shadow: draft.shadow,
+          shadowReach: draft.shadowReach,
           photos: photos.slice(0, draft.id === "hero" ? 1 : 3).map((photo) => ({
             src: photo.src,
             alt: photo.alt,
@@ -166,6 +179,8 @@ function HomepageSection({ section, editLocale }: { section: SiteSection; editLo
         <PhotoFields
           draft={draft}
           photos={photos}
+          shadow={draft.shadow}
+          onShadow={setShadow}
           onPhotos={(next) => {
             setPhotos(next);
             setStatus("idle");
@@ -173,7 +188,13 @@ function HomepageSection({ section, editLocale }: { section: SiteSection; editLo
         />
       ) : null}
       <div dir={editLocale === "ar" ? "rtl" : "ltr"}>
-        <SectionVisual draft={view} photos={photos} setField={setField} />
+        <SectionVisual
+          draft={view}
+          photos={photos}
+          setField={setField}
+          editing={photoOpen}
+          onReach={setReach}
+        />
       </div>
     </form>
   );
@@ -182,17 +203,25 @@ function HomepageSection({ section, editLocale }: { section: SiteSection; editLo
 function PhotoFields({
   draft,
   photos,
+  shadow,
+  onShadow,
   onPhotos,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
+  shadow: number;
+  onShadow: (level: number) => void;
   onPhotos: (photos: EditablePhoto[]) => void;
 }) {
   const max = draft.id === "hero" ? 1 : 3;
 
   return (
     <div className="border-b border-mist/25 bg-navy px-[var(--page-gutter)] py-5">
-      <PhotoSet photos={photos} max={max} preview={false} onChange={onPhotos} />
+      <ShadowDrag level={shadow} onChange={onShadow} />
+      <p className="face-mono mt-3 text-steel">Drag the line on the photo up or down to set how high the shade climbs.</p>
+      <div className="mt-5">
+        <PhotoSet photos={photos} max={max} preview={false} onChange={onPhotos} />
+      </div>
     </div>
   );
 }
@@ -201,22 +230,26 @@ function SectionVisual({
   draft,
   photos,
   setField,
+  editing,
+  onReach,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
   setField: (key: TextKey, value: string) => void;
+  editing: boolean;
+  onReach: (reach: number) => void;
 }) {
   switch (draft.id) {
     case "hero":
-      return <HeroVisual draft={draft} photos={photos} setField={setField} />;
+      return <HeroVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
     case "unique":
-      return <UniqueVisual draft={draft} photos={photos} setField={setField} />;
+      return <UniqueVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
     case "guide":
-      return <GuideVisual draft={draft} photos={photos} setField={setField} />;
+      return <GuideVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
     case "memories":
-      return <MemoriesVisual draft={draft} photos={photos} setField={setField} />;
+      return <MemoriesVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
     case "upcoming":
-      return <UpcomingVisual draft={draft} photos={photos} setField={setField} />;
+      return <UpcomingVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
     default:
       return null;
   }
@@ -226,10 +259,14 @@ function HeroVisual({
   draft,
   photos,
   setField,
+  editing,
+  onReach,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
   setField: (key: TextKey, value: string) => void;
+  editing: boolean;
+  onReach: (reach: number) => void;
 }) {
   const video = safeAssetUrl(draft.videoUrl) || "";
   const poster = safeAssetUrl(photos[0]?.src ?? "") || "";
@@ -249,6 +286,7 @@ function HeroVisual({
           preload="metadata"
         />
       ) : null}
+      <NavyWash level={draft.shadow} reach={draft.shadowReach} editing={editing} onReach={onReach} />
 
       <div className="px-[var(--page-gutter)]">
         <h2 className="face-display text-ivory">
@@ -296,16 +334,19 @@ function UniqueVisual({
   draft,
   photos,
   setField,
+  editing,
+  onReach,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
   setField: (key: TextKey, value: string) => void;
+  editing: boolean;
+  onReach: (reach: number) => void;
 }) {
   return (
     <section className="relative isolate flex min-h-[80dvh] flex-col justify-end overflow-hidden bg-navy">
       <PhotoSlide images={photos} className="absolute inset-0" imgClassName="h-full w-full object-cover" />
-      <div className="pointer-events-none absolute inset-0 bg-navy/35" aria-hidden />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-navy/70" aria-hidden />
+      <NavyWash level={draft.shadow} reach={draft.shadowReach} editing={editing} onReach={onReach} />
       <div className="pointer-events-none relative z-10 px-[var(--page-gutter)] pb-16 pt-40 [&_textarea]:pointer-events-auto">
         <FitText
           label="Title"
@@ -330,10 +371,14 @@ function GuideVisual({
   draft,
   photos,
   setField,
+  editing,
+  onReach,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
   setField: (key: TextKey, value: string) => void;
+  editing: boolean;
+  onReach: (reach: number) => void;
 }) {
 
   return (
@@ -345,7 +390,7 @@ function GuideVisual({
             className="bg-ocean"
             imgClassName="aspect-[4/5] w-full object-cover sm:aspect-[4/3] md:aspect-[16/10]"
           >
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-navy/60" aria-hidden />
+            <NavyWash level={draft.shadow} reach={draft.shadowReach} editing={editing} onReach={onReach} />
             <div className="absolute bottom-5 left-5 right-5 md:bottom-7 md:left-7 md:right-7">
               <FitText
                 label="Title"
@@ -373,10 +418,14 @@ function MemoriesVisual({
   draft,
   photos,
   setField,
+  editing,
+  onReach,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
   setField: (key: TextKey, value: string) => void;
+  editing: boolean;
+  onReach: (reach: number) => void;
 }) {
 
   return (
@@ -398,7 +447,9 @@ function MemoriesVisual({
         />
       </div>
       <figure className="mt-12 md:mt-16">
-        <PhotoSlide images={photos} imgClassName="aspect-[3/2] w-full object-cover md:aspect-[21/9]" />
+        <PhotoSlide images={photos} imgClassName="aspect-[3/2] w-full object-cover md:aspect-[21/9]">
+          <NavyWash level={draft.shadow} reach={draft.shadowReach} editing={editing} onReach={onReach} />
+        </PhotoSlide>
         <div className="hairline mx-[var(--page-gutter)] flex flex-col gap-2 pt-4 text-[0.95rem] text-mist sm:flex-row sm:justify-between">
           <FitText
             label="Caption"
@@ -424,10 +475,14 @@ function UpcomingVisual({
   draft,
   photos,
   setField,
+  editing,
+  onReach,
 }: {
   draft: SiteSection;
   photos: EditablePhoto[];
   setField: (key: TextKey, value: string) => void;
+  editing: boolean;
+  onReach: (reach: number) => void;
 }) {
 
   return (
@@ -435,7 +490,7 @@ function UpcomingVisual({
       {photos.length ? (
         <>
           <PhotoSlide images={photos} className="absolute inset-0" imgClassName="h-full w-full object-cover" />
-          <div className="pointer-events-none absolute inset-0 bg-navy/55" aria-hidden />
+          <NavyWash level={draft.shadow} reach={draft.shadowReach} editing={editing} onReach={onReach} />
         </>
       ) : (
         <div
@@ -522,5 +577,61 @@ function FitText({
       style={fitWidth ? { width: `${Math.max(value.length, 8) + 3}ch` } : undefined}
       className={`block min-w-0 resize-none overflow-hidden border-0 bg-transparent p-0 outline-none placeholder:text-current placeholder:opacity-35 ${hover} ${className}`}
     />
+  );
+}
+
+function ShadowDrag({ level, onChange }: { level: number; onChange: (level: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+
+  function levelFrom(clientX: number) {
+    const node = track.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const ratio = rect.width <= 0 ? 0 : (clientX - rect.left) / rect.width;
+    onChange(clampShadow(ratio * 100));
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    levelFrom(event.clientX);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The press still sets the level when the pointer cannot be captured.
+    }
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    levelFrom(event.clientX);
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <span className="face-mono text-steel">Degree</span>
+      <div
+        ref={track}
+        role="slider"
+        aria-label="Shadow degree"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={level}
+        aria-valuetext={level === 0 ? "None" : String(level)}
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowDown") onChange(clampShadow(level - 5));
+          if (event.key === "ArrowRight" || event.key === "ArrowUp") onChange(clampShadow(level + 5));
+          if (event.key === "Home") onChange(0);
+          if (event.key === "End") onChange(100);
+        }}
+        className="relative h-8 w-36 cursor-ew-resize touch-none border border-mist/40 bg-navy"
+      >
+        <div className="absolute inset-y-0 left-0 bg-ivory/80" style={{ width: `${level}%` }} />
+        <span className="face-mono pointer-events-none absolute inset-0 grid place-items-center text-[0.65rem] text-ivory mix-blend-difference">
+          {level === 0 ? "None" : level}
+        </span>
+      </div>
+    </div>
   );
 }
