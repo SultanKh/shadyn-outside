@@ -80,7 +80,7 @@ export function Hero({ section }: { section: SiteSection }) {
       ) : null}
       <NavyWash level={section.shadow} reach={section.shadowReach} />
 
-      <div className="px-[var(--page-gutter)]">
+      <div className="relative z-10 px-[var(--page-gutter)]">
         <h1 className="face-display text-ivory">
           <span className="hero-track-a block text-[clamp(2.4rem,8.4vw,7.2rem)]">{section.title}</span>
           <span className="hero-track-b block text-[clamp(2.4rem,8.4vw,7.2rem)]">
@@ -92,12 +92,9 @@ export function Hero({ section }: { section: SiteSection }) {
           <p className="max-w-[38ch] text-[1.0625rem] leading-relaxed text-mist">{section.body}</p>
 
           {section.ctaLabel && cta ? (
-            <a href={cta} className="group inline-flex w-fit items-center gap-3">
-              <span className="quiet-link face-mono text-[0.72rem] text-ivory">{section.ctaLabel}</span>
-              <span
-                aria-hidden
-                className="block h-px w-8 bg-mist/50 transition-all duration-300 ease-out group-hover:w-12 group-hover:bg-clay"
-              />
+            <a href={cta} className="brut-btn w-fit">
+              <span>{section.ctaLabel}</span>
+              <span aria-hidden>{"\u2192"}</span>
             </a>
           ) : null}
         </div>

@@ -10,11 +10,8 @@ export function LanguageSwitch({
   label: string;
 }) {
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-2">
+    <div role="group" aria-label={label} className="flex items-center gap-1 border-[3px] border-ivory p-0.5">
       <LanguageOption locale="en" value={value} onChange={onChange} />
-      <span aria-hidden className="text-mist/50">
-        /
-      </span>
       <LanguageOption locale="ar" value={value} onChange={onChange} />
     </div>
   );
@@ -35,8 +32,8 @@ function LanguageOption({
       type="button"
       aria-pressed={active}
       onClick={() => onChange(locale)}
-      className={`face-mono text-[0.72rem] transition-colors ${
-        active ? "text-ivory" : "text-mist hover:text-ivory"
+      className={`face-mono px-1.5 py-0.5 transition-colors ${
+        active ? "bg-ivory text-[#14100d]" : "text-ivory hover:bg-clay hover:text-[#14100d]"
       }`}
     >
       {locale === "en" ? "EN" : "AR"}

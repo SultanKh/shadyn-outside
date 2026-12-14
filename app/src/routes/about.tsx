@@ -36,7 +36,7 @@ function AboutPage() {
               alt={t("aboutAlt")}
               width={900}
               height={1200}
-              className="aspect-[4/5] w-full object-cover"
+              className="aspect-[4/5] w-full border-[3px] border-ivory object-cover shadow-[8px_8px_0_0_#ff5a1f]"
             />
           </div>
 
@@ -53,7 +53,7 @@ function AboutPage() {
               ))}
             </ul>
 
-            <a href="/upcoming-trips" className="quiet-link face-mono mt-12 inline-block text-ivory">
+            <a href="/upcoming-trips" className="brut-btn mt-12">
               {t("aboutCta")}
             </a>
           </div>

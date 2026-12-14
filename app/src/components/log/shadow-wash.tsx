@@ -87,3 +87,59 @@ export function NavyWash({
     </div>
   );
 }
+
+export function ShadowDrag({ level, onChange }: { level: number; onChange: (level: number) => void }) {
+  const track = useRef<HTMLDivElement>(null);
+
+  function levelFrom(clientX: number) {
+    const node = track.current;
+    if (!node) return;
+    const rect = node.getBoundingClientRect();
+    const ratio = rect.width <= 0 ? 0 : (clientX - rect.left) / rect.width;
+    onChange(clampShadow(ratio * 100));
+  }
+
+  function onPointerDown(event: React.PointerEvent<HTMLDivElement>) {
+    levelFrom(event.clientX);
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId);
+    } catch {
+      // The press still sets the level when the pointer cannot be captured.
+    }
+  }
+
+  function onPointerMove(event: React.PointerEvent<HTMLDivElement>) {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+    levelFrom(event.clientX);
+  }
+
+  return (
+    <div className="flex items-center gap-3">
+      <span className="face-mono text-steel">Degree</span>
+      <div
+        ref={track}
+        role="slider"
+        aria-label="Shadow degree"
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={level}
+        aria-valuetext={level === 0 ? "None" : String(level)}
+        tabIndex={0}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onKeyDown={(event) => {
+          if (event.key === "ArrowLeft" || event.key === "ArrowDown") onChange(clampShadow(level - 5));
+          if (event.key === "ArrowRight" || event.key === "ArrowUp") onChange(clampShadow(level + 5));
+          if (event.key === "Home") onChange(0);
+          if (event.key === "End") onChange(100);
+        }}
+        className="relative h-8 w-36 cursor-ew-resize touch-none border border-mist/40 bg-navy"
+      >
+        <div className="absolute inset-y-0 left-0 bg-ivory/80" style={{ width: `${level}%` }} />
+        <span className="face-mono pointer-events-none absolute inset-0 grid place-items-center text-[0.65rem] text-ivory mix-blend-difference">
+          {level === 0 ? "None" : level}
+        </span>
+      </div>
+    </div>
+  );
+}

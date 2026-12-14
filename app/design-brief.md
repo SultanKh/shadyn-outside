@@ -1,5 +1,14 @@
 # Outside With Shadyn: design brief
 
+> **Update, Dec 2026: brutalist redesign.** The sections below describe the first (hairline, Times New Roman) build.
+> Where they conflict with this block, this block wins.
+>
+> - Square corners, 3px ivory rules between sections, offset hard shadows (`#ff5a1f` on cards and photo frames, ivory on buttons). No gradients, blur or glows.
+> - Accent is a brighter orange: `--color-clay #ff5a1f`, always a solid fill with dark text (`#14100d`). For orange type on navy use `--color-clay-text #ff7a45`. Dusty blue (`steel`) is lifted to `#9db3c2` for contrast.
+> - Type: Space Grotesk 700 for display, Space Grotesk 400/500 for body, JetBrains Mono 500 uppercase for labels (12px minimum). Arabic uses Noto Sans Arabic throughout.
+> - Buttons are `.brut-btn`. Trip cards are `.trip-card`: index strip, photo slide, fact grid (destination, dates, an orange days cell, group, grade), lead sentence, Included and Not included side by side, footer with group cap and sign-up.
+> - Included uses an orange header bar and `+`; Not included uses a grey header bar and `×`, so the difference does not rely on colour.
+
 ## Design read
 For hikers who want a real guide, not a bus tour. Calm, photographic, quietly confident: quiet type, generous space, one accent.
 

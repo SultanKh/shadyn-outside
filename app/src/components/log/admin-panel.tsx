@@ -12,12 +12,13 @@ import {
   reorderUpcomingTrip,
   saveUpcomingTrip,
 } from "../../lib/api/content.functions";
-import { specsToText, type SiteFooterContent, type SiteSection, type StorageKind } from "../../lib/content";
+import { clampShadow, specsToText, type SiteFooterContent, type SiteSection, type StorageKind } from "../../lib/content";
 import { slugifyTripId, type Trip } from "../../lib/trips";
 import { FooterEditor } from "./footer-editor";
 import { HomepageEditor } from "./homepage-editor";
 import { PhotoSet } from "./photo-set";
 import { SectionBreaker } from "./section-breaker";
+import { NavyWash, ShadowDrag } from "./shadow-wash";
 
 type AdminData =
   | { signedIn: false }
@@ -289,6 +290,8 @@ function TripForm({ trip, isFirst, isLast }: { trip: Trip; isFirst: boolean; isL
         notIncludedTextAr: trip.notIncludedAr.join("\n"),
         specsTextAr: specsToText(trip.specsAr),
         stopsTextAr: trip.stopsAr.join("\n"),
+        shadow: trip.shadow,
+        shadowReach: trip.shadowReach,
         photos: trip.gallery.map((photo) => ({ src: photo.src, alt: photo.alt })),
       }}
     />
@@ -329,6 +332,8 @@ function NewTripForm() {
         notIncludedTextAr: "",
         specsTextAr: "",
         stopsTextAr: "",
+        shadow: 80,
+        shadowReach: 50,
         photos: [],
       }}
       onCreated={() => setOpen(false)}
@@ -356,6 +361,8 @@ type TripDraft = {
   notIncludedTextAr: string;
   specsTextAr: string;
   stopsTextAr: string;
+  shadow: number;
+  shadowReach: number;
   photos: { src: string; alt: string }[];
 };
 
@@ -381,6 +388,12 @@ function TripFields({
 
   function setField(key: keyof TripDraft, value: string) {
     setDraft((current) => ({ ...current, [key]: value }));
+    setDirty(true);
+    setStatus("idle");
+  }
+
+  function setShade(key: "shadow" | "shadowReach", value: number) {
+    setDraft((current) => ({ ...current, [key]: clampShadow(value) }));
     setDirty(true);
     setStatus("idle");
   }
@@ -412,6 +425,8 @@ function TripFields({
           notIncludedTextAr: draft.notIncludedTextAr,
           specsTextAr: draft.specsTextAr,
           stopsTextAr: draft.stopsTextAr,
+          shadow: draft.shadow,
+          shadowReach: draft.shadowReach,
           photos: draft.photos.filter((photo) => photo.src),
           creating,
         },
@@ -477,6 +492,26 @@ function TripFields({
             setStatus("idle");
           }}
         />
+        <div className="mt-6">
+          <ShadowDrag level={draft.shadow} onChange={(level) => setShade("shadow", level)} />
+          <p className="face-mono mt-3 text-steel">
+            Drag the line on the photo up or down to set how high the shade climbs. This is the shade on the trips page.
+          </p>
+          <div className="relative mt-4 aspect-[16/9] max-w-[720px] overflow-hidden border-[3px] border-ivory bg-ocean">
+            {draft.photos[0]?.src ? (
+              <img src={draft.photos[0].src} alt="" className="photo-grade absolute inset-0 h-full w-full object-cover" />
+            ) : null}
+            <NavyWash
+              level={draft.shadow}
+              reach={draft.shadowReach}
+              editing
+              onReach={(reach) => setShade("shadowReach", reach)}
+            />
+            <p className="face-display pointer-events-none absolute bottom-4 start-4 z-10 text-[clamp(1.6rem,4vw,2.6rem)] text-ivory">
+              {draft.name}
+            </p>
+          </div>
+        </div>
         <p className="face-mono mt-6 text-steel">English</p>
         <InlineField
           label="Name"

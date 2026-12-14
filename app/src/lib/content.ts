@@ -299,6 +299,8 @@ export const tripInputSchema = z.object({
   notIncludedTextAr: z.string().max(4000).optional().default(""),
   specsTextAr: z.string().max(2000).optional().default(""),
   stopsTextAr: z.string().max(800).optional().default(""),
+  shadow: z.number().int().min(0).max(100).optional().default(80),
+  shadowReach: z.number().int().min(0).max(100).optional().default(50),
   photos: z.array(tripPhotoSchema).max(5),
   creating: z.boolean(),
 });

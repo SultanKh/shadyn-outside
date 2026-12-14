@@ -14,7 +14,7 @@ const serverErrors: Record<string, MessageKey> = {
 type Status = "idle" | "sending" | "sent" | "error";
 
 const fieldClass =
-  "w-full border-b border-mist/30 bg-transparent py-3 text-ivory outline-none transition-colors focus:border-ivory";
+  "w-full border-[3px] border-ivory bg-navy px-4 py-3 text-ivory outline-none transition-colors focus:border-clay";
 
 export function SignupModal({
   tripId,
@@ -121,13 +121,13 @@ export function SignupModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="signup-title"
-        className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto border border-mist/25 bg-navy px-6 py-8 sm:px-10 sm:py-10"
+        className="relative max-h-[92dvh] w-full max-w-lg overflow-y-auto border-[3px] border-ivory bg-navy shadow-[8px_8px_0_0_#ff5a1f] px-6 py-8 sm:px-10 sm:py-10"
       >
         <button
           type="button"
           onClick={onClose}
           aria-label={t("close")}
-          className="absolute end-4 top-4 face-mono text-mist transition-colors hover:text-ivory"
+          className="absolute end-4 top-4 face-mono border-[3px] border-ivory px-3 py-1 text-ivory transition-colors hover:bg-ivory hover:text-navy"
         >
           {t("close")}
         </button>
@@ -142,7 +142,7 @@ export function SignupModal({
             <button
               type="button"
               onClick={onClose}
-              className="face-mono mt-8 bg-ivory px-6 py-3 text-navy transition-colors hover:bg-clay"
+              className="brut-btn mt-8"
             >
               {t("signupBack")}
             </button>
@@ -222,7 +222,7 @@ export function SignupModal({
               <button
                 type="submit"
                 disabled={status === "sending"}
-                className="face-mono mt-9 w-full bg-ivory px-6 py-4 text-navy transition-colors hover:bg-clay disabled:opacity-60"
+                className="brut-btn mt-9 w-full"
               >
                 {status === "sending" ? t("sending") : t("sendDetails")}
               </button>

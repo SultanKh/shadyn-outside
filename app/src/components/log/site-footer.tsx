@@ -6,10 +6,10 @@ export function SiteFooter() {
   const footer = useFooterCopy();
 
   return (
-    <footer className="border-t border-mist/15 px-[var(--page-gutter)] pb-10 pt-12">
+    <footer className="border-t-[3px] border-ivory px-[var(--page-gutter)] pb-10 pt-12">
       <div className="flex flex-col gap-10 sm:flex-row sm:justify-between">
         <div>
-          <p className="face-display text-[1.25rem] text-ivory">{footer.brand}</p>
+          <p className="face-display text-[1.25rem] uppercase text-ivory">{footer.brand}</p>
           <p className="mt-3 max-w-[32ch] text-[0.95rem] text-mist">{footer.tagline}</p>
         </div>
 

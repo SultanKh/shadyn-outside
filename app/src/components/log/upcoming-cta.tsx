@@ -9,7 +9,7 @@ export function UpcomingCta({ section }: { section: SiteSection }) {
   return (
     <section
       id="upcoming"
-      className="relative overflow-hidden border-t border-mist/15 px-[var(--page-gutter)] py-24 md:py-32"
+      className="relative overflow-hidden border-t-[3px] border-ivory px-[var(--page-gutter)] py-24 md:py-32"
     >
       {images.length ? (
         <>
@@ -24,18 +24,15 @@ export function UpcomingCta({ section }: { section: SiteSection }) {
       )}
       <div className="pointer-events-none relative z-10 mx-auto flex max-w-[1100px] flex-col items-start gap-10">
         <h2 className="face-display text-[clamp(2.6rem,9vw,7.4rem)] text-ivory">{section.title}</h2>
-        <div className="flex w-full flex-col gap-8 border-t border-mist/25 pt-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex w-full flex-col gap-8 border-t-[3px] border-ivory pt-8 sm:flex-row sm:items-center sm:justify-between">
           <p className="face-mono text-steel">{section.kicker}</p>
           {section.ctaLabel && cta ? (
             <a
               href={cta}
-              className="pointer-events-auto group inline-flex items-center gap-4 bg-ivory px-8 py-4 text-navy transition-colors duration-200 hover:bg-clay"
+              className="brut-btn pointer-events-auto"
             >
-              <span className="face-mono">{section.ctaLabel}</span>
-              <span
-                aria-hidden
-                className="block h-px w-7 bg-navy/60 transition-all duration-300 group-hover:w-11 group-hover:bg-navy"
-              />
+              <span>{section.ctaLabel}</span>
+              <span aria-hidden>{"\u2192"}</span>
             </a>
           ) : null}
         </div>

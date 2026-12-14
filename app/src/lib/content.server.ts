@@ -63,7 +63,8 @@ export async function readTrips(): Promise<Trip[]> {
         `SELECT id, sort_order, name, route, dates, destination, summary,
                 included_json, not_included_json, specs_json, stops_json,
                 name_ar, route_ar, dates_ar, destination_ar, summary_ar,
-                included_ar_json, not_included_ar_json, specs_ar_json, stops_ar_json
+                included_ar_json, not_included_ar_json, specs_ar_json, stops_ar_json,
+                shadow, shadow_reach
          FROM trips
          ORDER BY sort_order ASC, name ASC`,
       )
@@ -330,8 +331,9 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
         `INSERT INTO trips (
            id, sort_order, name, route, dates, destination, summary, included_json, not_included_json, specs_json, stops_json,
            name_ar, route_ar, dates_ar, destination_ar, summary_ar,
-           included_ar_json, not_included_ar_json, specs_ar_json, stops_ar_json
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+           included_ar_json, not_included_ar_json, specs_ar_json, stops_ar_json,
+           shadow, shadow_reach
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            route = excluded.route,
@@ -350,7 +352,9 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
            included_ar_json = excluded.included_ar_json,
            not_included_ar_json = excluded.not_included_ar_json,
            specs_ar_json = excluded.specs_ar_json,
-           stops_ar_json = excluded.stops_ar_json`,
+           stops_ar_json = excluded.stops_ar_json,
+           shadow = excluded.shadow,
+           shadow_reach = excluded.shadow_reach`,
       )
       .bind(
         id,
@@ -373,6 +377,8 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
         JSON.stringify(notIncludedAr),
         JSON.stringify(specsAr),
         JSON.stringify(parsedStopsAr.stops),
+        clampShadow(input.shadow),
+        clampShadow(input.shadowReach),
       )
       .run();
 
@@ -534,6 +540,8 @@ function tripFromRow(row: Record<string, unknown>, gallery: { src: string; alt: 
     notIncludedAr: stringList(row, "not_included_ar_json"),
     specsAr: specList(row, "specs_ar_json"),
     stopsAr: stringList(row, "stops_ar_json"),
+    shadow: clampShadow(numberValue(row, "shadow")),
+    shadowReach: clampShadow(numberValue(row, "shadow_reach")),
   };
 }
 

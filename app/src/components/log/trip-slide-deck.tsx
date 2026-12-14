@@ -1,7 +1,9 @@
 import { useEffect, useState } from "react";
 
+import { formatTripDates } from "../../lib/trips";
 import { useLocale } from "./locale-provider";
 import { NextArrow } from "./photo-slide";
+import { NavyWash } from "./shadow-wash";
 
 type SlideImage = { src: string; alt: string };
 
@@ -17,6 +19,8 @@ export function TripSlideDeck({
   route,
   dates,
   stops,
+  shadow,
+  shadowReach,
   paused = false,
 }: {
   images: SlideImage[];
@@ -24,9 +28,12 @@ export function TripSlideDeck({
   route: string;
   dates: string;
   stops: string[];
+  shadow: number;
+  shadowReach: number;
   paused?: boolean;
 }) {
   const { t } = useLocale();
+  const when = formatTripDates(dates);
   const [index, setIndex] = useState(0);
   const count = images.length;
 
@@ -47,13 +54,15 @@ export function TripSlideDeck({
     return (
       <div className="pointer-events-none relative z-30">
         <div className="relative grid aspect-[4/3] place-items-end bg-ocean p-6 sm:aspect-[16/10] md:aspect-[16/9]">
-          <span className="date-ribbon pointer-events-none absolute start-4 top-4 md:start-6 md:top-6">{dates}</span>
+          <span dir="ltr" className="date-ribbon pointer-events-none absolute start-4 top-4 md:start-6 md:top-6">
+            {when}
+          </span>
           <div className="pointer-events-none absolute bottom-5 start-5 end-16 md:bottom-7 md:start-8">
             <StopLabels stops={stops} label={t("stops")} />
             <h2 className="face-display text-[clamp(2.1rem,6.4vw,5rem)] text-ivory">{name}</h2>
           </div>
         </div>
-        <div className="mt-3 flex items-baseline justify-between gap-4">
+        <div className="flex items-baseline justify-between gap-4 border-t-[3px] border-ivory px-4 py-3 sm:px-6">
           <span className="face-mono text-steel">{route}</span>
           <span className="face-mono tabular-nums text-steel">00 / 00</span>
         </div>
@@ -82,35 +91,23 @@ export function TripSlideDeck({
           ))}
         </div>
 
-        <div
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-3/5"
-          aria-hidden
-          style={{
-            backgroundImage:
-              "linear-gradient(to top, rgba(38,52,61,0.92), rgba(38,52,61,0.42) 55%, rgba(38,52,61,0))",
-          }}
-        />
+        <NavyWash level={shadow} reach={shadowReach} />
 
-        <span className="date-ribbon pointer-events-none absolute start-4 top-4 z-10 md:start-6 md:top-6">
-          {dates}
+        <span dir="ltr" className="date-ribbon pointer-events-none absolute start-4 top-4 z-10 md:start-6 md:top-6">
+          {when}
         </span>
 
         <div className="pointer-events-none absolute bottom-5 start-5 end-16 z-10 md:bottom-7 md:start-8">
           <StopLabels stops={stops} label={t("stops")} />
-          <h2 className="relative face-display text-[clamp(2.1rem,6.4vw,5rem)]">
-            <span className="block text-ivory/85">{name}</span>
-            <span aria-hidden className="absolute inset-0 block text-ivory mix-blend-overlay">
-              {name}
-            </span>
-          </h2>
+          <h2 className="face-display text-[clamp(2.1rem,6.4vw,5rem)] text-ivory">{name}</h2>
         </div>
 
         {count > 1 ? (
-          <NextArrow onClick={() => setIndex((current) => (current + 1) % count)} />
+          <NextArrow subtle onClick={() => setIndex((current) => (current + 1) % count)} />
         ) : null}
       </div>
 
-      <div className="mt-3 flex items-baseline justify-between gap-4">
+      <div className="flex items-baseline justify-between gap-4 border-t-[3px] border-ivory px-4 py-3 sm:px-6">
         <span className="face-mono text-steel">{route}</span>
         <span className="face-mono tabular-nums text-steel">
           {String(index + 1).padStart(2, "0")} / {String(count).padStart(2, "0")}
@@ -123,7 +120,7 @@ export function TripSlideDeck({
 function StopLabels({ stops, label }: { stops: string[]; label: string }) {
   if (stops.length === 0) return null;
   return (
-    <ul aria-label={label} className="mb-3 flex max-w-full flex-wrap gap-2">
+    <ul aria-label={label} className="stop-row">
       {stops.map((stop, index) => (
         <li key={`${stop}-${index}`} className="stop-label">
           <span aria-hidden className="stop-label-mark" />

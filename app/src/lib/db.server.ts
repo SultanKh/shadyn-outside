@@ -240,8 +240,25 @@ export async function ensureLocaleColumns(db: SqlDatabase): Promise<void> {
   await addColumns(db, "section_photos", ["alt_ar"]);
   await addColumns(db, "trips", tripArabicColumns);
   await addColumns(db, "trips", ["stops_json", "stops_ar_json"]);
+  await ensureTripShadowColumns(db);
   await seedArabicSections(db);
   await ensureShadowColumn(db);
+}
+
+// Trips carry their own shade: degree (0 to 100) and how far up the photo it climbs (0 to 100).
+async function ensureTripShadowColumns(db: SqlDatabase) {
+  try {
+    const rows = await db.prepare("PRAGMA table_info(trips)").all();
+    const names = new Set(rows.map((row) => String(row.name ?? "")));
+    if (!names.has("shadow")) {
+      await db.prepare("ALTER TABLE trips ADD COLUMN shadow INTEGER NOT NULL DEFAULT 80").run();
+    }
+    if (!names.has("shadow_reach")) {
+      await db.prepare("ALTER TABLE trips ADD COLUMN shadow_reach INTEGER NOT NULL DEFAULT 50").run();
+    }
+  } catch (error) {
+    if (!isMissingTable(error)) console.error(error);
+  }
 }
 
 async function ensureShadowColumn(db: SqlDatabase) {
