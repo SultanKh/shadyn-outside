@@ -128,7 +128,40 @@ html[dir="rtl"] .date-ribbon {
   filter: saturate(0.94) contrast(1.06) brightness(0.96);
 }
 
-/* Stop labels: clay chips on the trip photo, one place name each, in route order. */
+/* Stop labels: clay chips on the trip photo, one place name each, in route order.
+   On a phone they stay on one line and slide; wider screens wrap in place. */
+.stop-labels {
+  scrollbar-width: none;
+}
+
+.stop-labels::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  .stop-labels {
+    scroll-snap-type: x mandatory;
+  }
+
+  .stop-labels .stop-label {
+    flex-shrink: 0;
+    max-width: none;
+    white-space: nowrap;
+    scroll-snap-align: start;
+  }
+
+  /* Soften the edge the next label slides out from. */
+  html[dir="rtl"] .stop-labels-overflow {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 1.15rem);
+    mask-image: linear-gradient(to right, transparent, #000 1.15rem);
+  }
+
+  html[dir="ltr"] .stop-labels-overflow {
+    -webkit-mask-image: linear-gradient(to left, transparent, #000 1.15rem);
+    mask-image: linear-gradient(to left, transparent, #000 1.15rem);
+  }
+}
+
 .stop-label {
   display: inline-flex;
   align-items: center;
@@ -165,6 +198,13 @@ html[dir="rtl"] .date-ribbon {
   letter-spacing: 0.06em;
   padding: 0.7rem 1.5rem 0.7rem 1.05rem;
   clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
+}
+
+.date-ribbon-sub {
+  margin-top: 0.15rem;
+  font-size: 0.8em;
+  font-weight: 600;
+  opacity: 0.8;
 }
 
 /* Trip photo slide deck: the track is moved by state, arrows included. */

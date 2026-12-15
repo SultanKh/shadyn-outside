@@ -65,6 +65,7 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                     name={trip.name}
                     route={trip.route}
                     dates={trip.dates}
+                    length={trip.specs[0]?.value ?? ""}
                     stops={trip.stops}
                     shadow={trip.shadow}
                     shadowReach={trip.shadowReach}

@@ -149,6 +149,19 @@ function pickCopy(arabic: string, english: string): string {
   return arabic.trim() ? arabic : english;
 }
 
+/** First day of a free-text range: "14 to 26 February 2027" gives "14 February 2027". */
+export function tripStartDate(value: string): string {
+  const text = value.trim();
+  const parts = text.split(/\s+(?:to|إلى|الى|-|–|—|→)\s+/);
+  if (parts.length < 2) return text;
+  const [first, last] = [parts[0].trim(), parts[1].trim()];
+  if (/^\d{1,2}$/.test(first)) {
+    const rest = last.replace(/^\d{1,2}\s*/, "");
+    return rest ? `${first} ${rest}` : first;
+  }
+  return first;
+}
+
 export function localizeTrip(trip: Trip, locale: Locale): Trip {
   if (locale !== "ar") return trip;
   return {

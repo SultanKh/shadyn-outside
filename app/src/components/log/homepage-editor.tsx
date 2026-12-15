@@ -288,7 +288,7 @@ function HeroVisual({
       ) : null}
       <NavyWash level={draft.shadow} reach={draft.shadowReach} editing={editing} onReach={onReach} />
 
-      <div className="px-[var(--page-gutter)]">
+      <div className="pointer-events-none relative z-10 px-[var(--page-gutter)] [&_textarea]:pointer-events-auto">
         <h2 className="face-display text-ivory">
           <FitText
             label="Title, first line"
