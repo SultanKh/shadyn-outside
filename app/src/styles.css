@@ -6,22 +6,20 @@
 
 /*
  * Outside With Shadyn: independent brand token layer.
- * Brutalist dark theme. 3px full-strength rules, square corners, offset hard shadows,
- * one orange accent used as a solid fill (or clay-text for orange type on navy).
+ * Minimal dark theme. Hairline rules, no offset shadows, no boxes inside boxes.
  */
 @theme {
   --color-navy: #26343d;
   --color-ocean: #234c65;
-  --color-steel: #9db3c2;
+  --color-steel: #638ba3;
   --color-mist: #b7cfd9;
   --color-sand: #e9e0d1;
   --color-ivory: #f6f4ef;
-  --color-clay: #ff5a1f;
-  --color-clay-text: #ff7a45;
+  --color-clay: #d47a55;
 
-  --font-display: "Space Grotesk", "Arial Black", "Helvetica Neue", Arial, sans-serif;
-  --font-body: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --font-display: "Times New Roman", Times, Georgia, serif;
+  --font-body: "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Roboto", "Helvetica Neue", Arial, sans-serif;
 
   --spacing: 0.25rem;
 }
@@ -56,8 +54,8 @@
   }
 
   ::selection {
-    background: #ff5a1f;
-    color: #14100d;
+    background: #d47a55;
+    color: #26343d;
   }
 
   a {
@@ -75,9 +73,9 @@
 }
 
 html[lang="ar"] {
-  --font-display: "Noto Sans Arabic", "Space Grotesk", Arial, sans-serif;
-  --font-body: "Noto Sans Arabic", "Space Grotesk", Arial, sans-serif;
-  --font-mono: "Noto Sans Arabic", "JetBrains Mono", Arial, sans-serif;
+  --font-display: "Noto Naskh Arabic", "Times New Roman", Times, serif;
+  --font-body: "Noto Sans Arabic", "Roboto", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "Noto Sans Arabic", "Roboto", "Helvetica Neue", Arial, sans-serif;
 }
 
 html[lang="ar"] .face-display,
@@ -87,24 +85,27 @@ html[lang="ar"] .stop-label {
   letter-spacing: 0;
 }
 
-/* Date ribbon stays LTR English, so the swallowtail never flips with the page. */
-
-/* Display face: Space Grotesk bold, tight, loud. */
-.face-display {
-  font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 0.96;
+html[dir="rtl"] .date-ribbon {
+  padding: 0.7rem 1.05rem 0.7rem 1.5rem;
+  clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%);
 }
 
-/* Small labels: mono, uppercase, spaced out. Never below 12px. */
+/* Display face: Times New Roman, regular weight, generous enough to read. */
+.face-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: -0.012em;
+  line-height: 1.06;
+}
+
+/* Small labels: readable sans, uppercase, spaced out. Never below 11px. */
 .face-mono {
   font-family: var(--font-mono);
   font-weight: 500;
   text-transform: uppercase;
-  letter-spacing: 0.1em;
-  font-size: 0.75rem;
-  line-height: 1.4;
+  letter-spacing: 0.07em;
+  font-size: 0.7rem;
+  line-height: 1.45;
 }
 
 .hairline {
@@ -112,206 +113,32 @@ html[lang="ar"] .stop-label {
 }
 
 .quiet-link {
-  border-bottom: 3px solid #f6f4ef;
+  border-bottom: 1px solid rgba(183, 207, 217, 0.35);
   padding-bottom: 2px;
-  transition: border-color 120ms ease, color 120ms ease, background-color 120ms ease;
+  transition: border-color 200ms ease, color 200ms ease;
 }
 
 .quiet-link:hover {
-  border-color: #ff5a1f;
-  background-color: #ff5a1f;
-  color: #14100d;
-}
-/* Brutalist button: solid orange, 3px ivory border, offset hard shadow that collapses on press. */
-.brut-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.75rem;
-  background: #ff5a1f;
-  color: #14100d;
-  border: 3px solid #f6f4ef;
-  padding: 1rem 2rem;
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 1rem;
-  line-height: 1.25;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  box-shadow: 6px 6px 0 0 #f6f4ef;
-  cursor: pointer;
-  transition: transform 80ms ease, box-shadow 80ms ease;
-}
-
-.brut-btn:hover {
-  transform: translate(-2px, -2px);
-  box-shadow: 8px 8px 0 0 #f6f4ef;
-}
-
-.brut-btn:active {
-  transform: translate(6px, 6px);
-  box-shadow: 0 0 0 0 #f6f4ef;
-}
-
-.brut-btn:focus-visible {
-  outline: 3px solid #f6f4ef;
-  outline-offset: 4px;
-}
-
-.brut-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-/* Trip card: the unit on the trips page. */
-.trip-card {
-  background: #26343d;
-  border: 3px solid #f6f4ef;
-  box-shadow: 8px 8px 0 0 #ff5a1f;
-}
-
-.trip-facts {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  gap: 3px;
-  background: #f6f4ef;
-  border-bottom: 3px solid #f6f4ef;
-}
-
-.trip-cell {
-  background: #26343d;
-  padding: 1rem 1.5rem;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 0.25rem;
-  grid-column: span 12;
-}
-
-.trip-cell--dest { grid-column: span 12; }
-.trip-cell--dates { grid-column: span 12; background: #2f4250; }
-.trip-cell--days {
-  grid-column: span 6;
-  background: #ff5a1f;
-  color: #14100d;
-  flex-direction: row;
-  align-items: baseline;
-  gap: 0.75rem;
-  justify-content: flex-start;
-}
-.trip-cell--spec { grid-column: span 6; }
-.trip-cell--days .face-mono { color: #14100d; }
-
-@media (min-width: 1024px) {
-  .trip-cell--dest { grid-column: span 5; }
-  .trip-cell--dates { grid-column: span 7; }
-  .trip-cell--days { grid-column: span 3; }
-  .trip-cell--spec { grid-column: span var(--span, 3); }
-}
-
-.trip-value {
-  font-family: var(--font-mono);
-  font-weight: 500;
-  font-size: 1.25rem;
-  line-height: 1.4;
-  margin: 0;
-}
-
-@media (min-width: 640px) {
-  .trip-value { font-size: 1.625rem; }
-}
-
-.trip-big {
-  font-family: var(--font-display);
-  font-weight: 700;
-  font-size: 4rem;
-  line-height: 0.9;
-  letter-spacing: -0.02em;
-}
-
-.trip-arrow { color: #ff7a45; font-weight: 700; display: inline-block; }
-[dir="rtl"] .trip-arrow { transform: scaleX(-1); }
-
-.trip-lists {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 3px;
-  background: #f6f4ef;
-  border-bottom: 3px solid #f6f4ef;
-}
-
-@media (min-width: 640px) {
-  .trip-lists { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-.trip-list { background: #26343d; min-width: 0; }
-
-.trip-list-head {
-  display: flex;
-  justify-content: space-between;
-  padding: 0.75rem 1.5rem;
-}
-
-.trip-list--in .trip-list-head { background: #ff5a1f; color: #14100d; }
-.trip-list--out .trip-list-head {
-  background: #2f4250;
+  border-color: #d47a55;
   color: #f6f4ef;
-  border-bottom: 3px solid #f6f4ef;
 }
-
-.trip-list li {
-  display: grid;
-  grid-template-columns: 1.25rem minmax(0, 1fr);
-  gap: 0.75rem;
-  padding: 1rem 1.5rem;
-  border-top: 1px solid #9db3c2;
-  font-size: 1rem;
-  line-height: 1.5;
-}
-
-.trip-list li:first-child { border-top: 0; }
-.trip-list li::before { font-family: var(--font-mono); font-weight: 700; line-height: 1.5; }
-.trip-list--in li { color: #f6f4ef; }
-.trip-list--in li::before { content: "+"; color: #ff7a45; }
-.trip-list--out li { color: #b7cfd9; }
-.trip-list--out li::before { content: "\00D7"; color: #9db3c2; }
-
 
 /* Trip photos share one film grade so the galleries read as one set. */
 .photo-grade {
   filter: saturate(0.94) contrast(1.06) brightness(0.96);
 }
 
-/* Stop labels: one clay chip per place, in a row that swipes when it does not fit. */
-.stop-row {
-  display: flex;
-  flex-wrap: nowrap;
-  gap: 0.5rem;
-  max-width: 100%;
-  margin-bottom: 0.75rem;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  pointer-events: auto;
-  scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
-}
-
-.stop-row::-webkit-scrollbar {
-  display: none;
-}
-
+/* Stop labels: clay chips on the trip photo, one place name each, in route order. */
 .stop-label {
   display: inline-flex;
-  flex: none;
   align-items: center;
   gap: 0.4rem;
-  background: #ff5a1f;
-  color: #14100d;
-  border: 2px solid #f6f4ef;
+  max-width: 100%;
+  background: #d47a55;
+  color: #26343d;
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.7rem;
   line-height: 1.2;
   letter-spacing: 0.07em;
   text-transform: uppercase;
@@ -322,22 +149,22 @@ html[lang="ar"] .stop-label {
   width: 0.38rem;
   height: 0.38rem;
   flex-shrink: 0;
-  background: #14100d;
+  background: #26343d;
 }
 
-/* Date ribbon: a square orange block pinned on the photo. */
+/* Date ribbon: a bold clay band cut with a swallowtail end, pinned on the photo. */
 .date-ribbon {
   display: inline-block;
-  background: #ff5a1f;
-  color: #14100d;
-  border: 3px solid #f6f4ef;
-  font-family: var(--font-mono);
+  background: #d47a55;
+  color: #26343d;
+  font-family: var(--font-body);
   font-weight: 700;
-  font-size: clamp(0.8rem, 2.2vw, 1rem);
+  font-size: clamp(0.95rem, 2.4vw, 1.15rem);
   line-height: 1.2;
   text-transform: uppercase;
-  letter-spacing: 0.08em;
-  padding: 0.55rem 0.9rem;
+  letter-spacing: 0.06em;
+  padding: 0.7rem 1.5rem 0.7rem 1.05rem;
+  clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 50%, 100% 100%, 0 100%);
 }
 
 /* Trip photo slide deck: the track is moved by state, arrows included. */

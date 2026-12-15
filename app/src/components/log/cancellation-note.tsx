@@ -49,7 +49,7 @@ export function CancellationNote({ intro, linkLabel }: { intro: string; linkLabe
             role="dialog"
             aria-modal="true"
             aria-labelledby="cancellation-title"
-            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto border-[3px] border-ivory bg-navy shadow-[8px_8px_0_0_#ff5a1f] px-6 py-8 sm:px-9 sm:py-9"
+            className="relative max-h-[92dvh] w-full max-w-md overflow-y-auto border border-mist/25 bg-navy px-6 py-8 sm:px-9 sm:py-9"
           >
             <button
               type="button"
@@ -82,7 +82,7 @@ export function CancellationNote({ intro, linkLabel }: { intro: string; linkLabe
             <button
               type="button"
               onClick={() => setOpen(false)}
-              className="brut-btn mt-8"
+              className="face-mono mt-8 bg-ivory px-6 py-3 text-navy transition-colors hover:bg-clay"
             >
               {t("cancelGotIt")}
             </button>

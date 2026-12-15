@@ -37,8 +37,8 @@ const emptyArabic = {
   stopsAr: [] as string[],
 };
 
-// Same look as the first brutalist build: a firm shade over the lower half of each photo.
-const defaultShadow = { shadow: 80, shadowReach: 50 };
+// Matches the original fixed gradient: a firm shade over the lower part of each photo.
+const defaultShadow = { shadow: 80, shadowReach: 60 };
 
 export const trips: Trip[] = [
   {
@@ -149,102 +149,13 @@ function pickCopy(arabic: string, english: string): string {
   return arabic.trim() ? arabic : english;
 }
 
-const SHORT_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"] as const;
-
-const MONTH_INDEX: Record<string, number> = {
-  jan: 0, january: 0,
-  feb: 1, february: 1,
-  mar: 2, march: 2,
-  apr: 3, april: 3,
-  may: 4,
-  jun: 5, june: 5,
-  jul: 6, july: 6,
-  aug: 7, august: 7,
-  sep: 8, sept: 8, september: 8,
-  oct: 9, october: 9,
-  nov: 10, november: 10,
-  dec: 11, december: 11,
-};
-
-type TripDay = { day: number; month: number; year: number };
-
-function tripDay(day: number, month: number, year: number): TripDay | null {
-  if (month < 0 || month > 11 || day < 1 || day > 31 || year < 1900 || year > 2200) return null;
-  return { day, month, year };
-}
-
-function monthIndex(name: string): number | null {
-  const index = MONTH_INDEX[name.toLowerCase()];
-  return index === undefined ? null : index;
-}
-
-function parseTripDateRange(value: string): { start: TripDay; end: TripDay } | null {
-  const numeric = value.match(
-    /^(\d{1,2})[/.](\d{1,2})[/.](\d{4})\s*[-–—to]+\s*(\d{1,2})[/.](\d{1,2})[/.](\d{4})$/i,
-  );
-  if (numeric) {
-    const start = tripDay(Number(numeric[1]), Number(numeric[2]) - 1, Number(numeric[3]));
-    const end = tripDay(Number(numeric[4]), Number(numeric[5]) - 1, Number(numeric[6]));
-    return start && end ? { start, end } : null;
-  }
-
-  const sameMonth = value.match(/^(\d{1,2})\s+to\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/i);
-  if (sameMonth) {
-    const month = monthIndex(sameMonth[3]);
-    if (month === null) return null;
-    const year = Number(sameMonth[4]);
-    const start = tripDay(Number(sameMonth[1]), month, year);
-    const end = tripDay(Number(sameMonth[2]), month, year);
-    return start && end ? { start, end } : null;
-  }
-
-  const named = value.match(
-    /^(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})\s+to\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/i,
-  );
-  if (named) {
-    const startMonth = monthIndex(named[2]);
-    const endMonth = monthIndex(named[5]);
-    if (startMonth === null || endMonth === null) return null;
-    const start = tripDay(Number(named[1]), startMonth, Number(named[3]));
-    const end = tripDay(Number(named[4]), endMonth, Number(named[6]));
-    return start && end ? { start, end } : null;
-  }
-
-  const namedSameYear = value.match(
-    /^(\d{1,2})\s+([A-Za-z]+)\s+to\s+(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})$/i,
-  );
-  if (namedSameYear) {
-    const startMonth = monthIndex(namedSameYear[2]);
-    const endMonth = monthIndex(namedSameYear[4]);
-    if (startMonth === null || endMonth === null) return null;
-    const year = Number(namedSameYear[5]);
-    const start = tripDay(Number(namedSameYear[1]), startMonth, year);
-    const end = tripDay(Number(namedSameYear[3]), endMonth, year);
-    return start && end ? { start, end } : null;
-  }
-
-  return null;
-}
-
-function stampDay(day: TripDay, withYear: boolean): string {
-  const label = `${String(day.day).padStart(2, "0")} ${SHORT_MONTHS[day.month]}`;
-  return withYear ? `${label} ${day.year}` : label;
-}
-
-/** Dates stay English on every language: "14 Feb → 26 Feb 2027". */
-export function formatTripDates(value: string): string {
-  const range = parseTripDateRange(value.trim());
-  if (!range) return value;
-  const startYear = range.start.year !== range.end.year;
-  return `${stampDay(range.start, startYear)} → ${stampDay(range.end, true)}`;
-}
-
 export function localizeTrip(trip: Trip, locale: Locale): Trip {
   if (locale !== "ar") return trip;
   return {
     ...trip,
     name: pickCopy(trip.nameAr, trip.name),
     route: pickCopy(trip.routeAr, trip.route),
+    dates: pickCopy(trip.datesAr, trip.dates),
     destination: pickCopy(trip.destinationAr, trip.destination),
     summary: pickCopy(trip.summaryAr, trip.summary),
     included: trip.includedAr.length ? trip.includedAr : trip.included,

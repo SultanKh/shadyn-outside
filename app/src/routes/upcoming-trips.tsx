@@ -35,7 +35,7 @@ function UpcomingTripsPage() {
     <div className="bg-navy">
       <SiteNav />
       <main className="px-[var(--page-gutter)] pb-24 pt-32 md:pt-40">
-        <header className="flex flex-col gap-6 border-b-[3px] border-ivory pb-10 md:flex-row md:items-end md:justify-between">
+        <header className="flex flex-col gap-6 border-b border-mist/20 pb-10 md:flex-row md:items-end md:justify-between">
           <h1 className="face-display text-[clamp(2.4rem,7vw,5.2rem)] text-ivory">
             {t("tripsHeading")}
           </h1>

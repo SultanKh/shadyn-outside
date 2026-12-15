@@ -6,7 +6,7 @@ export function Memories({ section }: { section: SiteSection }) {
   const images = sectionPhotos(section);
 
   return (
-    <section className="border-t-[3px] border-ivory pb-4 pt-24 md:pt-32">
+    <section className="border-t border-mist/15 pb-4 pt-24 md:pt-32">
       <div className="flex flex-col gap-5 px-[var(--page-gutter)] md:flex-row md:items-end md:justify-between">
         <h2 className="face-display text-[clamp(2.1rem,5.6vw,4.2rem)] text-ivory">{section.title}</h2>
         <p className="face-mono max-w-[30ch] text-steel">{section.kicker}</p>

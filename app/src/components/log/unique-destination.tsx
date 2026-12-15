@@ -6,7 +6,7 @@ export function UniqueDestination({ section }: { section: SiteSection }) {
   const images = sectionPhotos(section);
 
   return (
-    <section id="unique" className="relative isolate flex min-h-[80dvh] flex-col justify-end overflow-hidden border-t-[3px] border-ivory">
+    <section id="unique" className="relative isolate flex min-h-[80dvh] flex-col justify-end overflow-hidden border-t border-mist/15">
       <PhotoSlide images={images} className="absolute inset-0" imgClassName="h-full w-full object-cover" />
       <NavyWash level={section.shadow} reach={section.shadowReach} />
 
