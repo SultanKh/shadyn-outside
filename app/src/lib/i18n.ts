@@ -61,6 +61,8 @@ const messages = {
     signUp: "Sign me up",
     groupCap: "Eight people maximum",
     nextPhoto: "Next photo",
+    stopsBack: "Previous stops",
+    stopsForward: "More stops",
     signupReceived: "Details received",
     signupOnList: "You are on the list, {name}",
     signupReply:
@@ -151,6 +153,8 @@ const messages = {
     signUp: "سجّلني",
     groupCap: "ثمانية أشخاص كحد أقصى",
     nextPhoto: "الصورة التالية",
+    stopsBack: "المحطات السابقة",
+    stopsForward: "المزيد من المحطات",
     signupReceived: "وصلت التفاصيل",
     signupOnList: "أنت على القائمة، {name}",
     signupReply:

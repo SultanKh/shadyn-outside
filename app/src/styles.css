@@ -162,6 +162,75 @@ html[dir="rtl"] .date-ribbon {
   }
 }
 
+.stops-track {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.stops-track::-webkit-scrollbar {
+  display: none;
+}
+
+.stops-track .stop-label {
+  flex-shrink: 0;
+  max-width: none;
+  white-space: nowrap;
+  scroll-snap-align: start;
+}
+
+.stops-fade-end {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 2rem), transparent);
+}
+.stops-fade-start {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem);
+  mask-image: linear-gradient(to right, transparent, #000 2rem);
+}
+.stops-fade-both {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+html[dir="rtl"] .stops-fade-end,
+html[dir="rtl"] .stops-fade-start,
+html[dir="rtl"] .stops-fade-both {
+  transform: none;
+}
+html[dir="rtl"] .stops-fade-end {
+  -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to left, #000 calc(100% - 2rem), transparent);
+}
+html[dir="rtl"] .stops-fade-start {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 2rem);
+  mask-image: linear-gradient(to left, transparent, #000 2rem);
+}
+html[dir="rtl"] .stops-fade-both {
+  -webkit-mask-image: linear-gradient(to left, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+  mask-image: linear-gradient(to left, transparent, #000 2rem, #000 calc(100% - 2rem), transparent);
+}
+
+.stops-btn {
+  display: grid;
+  height: 2rem;
+  width: 2rem;
+  place-items: center;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: var(--color-ivory);
+  line-height: 1;
+  transition: color 0.2s, border-color 0.2s, opacity 0.2s;
+}
+.stops-btn:hover:not(:disabled) {
+  border-color: var(--color-clay);
+  color: var(--color-clay);
+}
+.stops-btn:disabled {
+  opacity: 0.3;
+}
+
 .stop-label {
   display: inline-flex;
   align-items: center;

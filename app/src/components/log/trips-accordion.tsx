@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import type { Trip } from "../../lib/trips";
 import { SignupModal } from "./signup-modal";
+import { StopsSlider } from "./stops-slider";
 import { TripSlideDeck } from "./trip-slide-deck";
 import { useLocale } from "./locale-provider";
 
@@ -83,27 +84,18 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
               >
                 <div className="overflow-hidden">
                   <div className="pb-10">
-                    <div className="grid grid-cols-1 gap-8 border-t border-mist/20 pt-8 lg:grid-cols-12 lg:gap-12">
+                    {trip.stops.length ? (
+                      <div className="border-t border-mist/20 pt-8">
+                        <StopsSlider stops={trip.stops} label={t("stops")} />
+                      </div>
+                    ) : null}
+                    <div className={`grid grid-cols-1 gap-8 pt-8 lg:grid-cols-12 lg:gap-12${trip.stops.length ? "" : " border-t border-mist/20"}`}>
                       <div className="lg:col-span-4">
                         <p className="face-mono text-steel">{t("destination")}</p>
                         <p className="mt-2 text-ivory">{trip.destination}</p>
 
                         <p className="face-mono mt-7 text-steel">{t("dates")}</p>
                         <p className="mt-2 text-ivory">{trip.dates}</p>
-
-                        {trip.stops.length ? (
-                          <>
-                            <p className="face-mono mt-7 text-steel">{t("stops")}</p>
-                            <ul className="mt-3 flex flex-wrap gap-2">
-                              {trip.stops.map((stop, index) => (
-                                <li key={`${stop}-${index}`} className="stop-label">
-                                  <span aria-hidden className="stop-label-mark" />
-                                  {stop}
-                                </li>
-                              ))}
-                            </ul>
-                          </>
-                        ) : null}
 
                         <dl className="mt-7 max-w-[280px]">
                           {trip.specs.map((spec) => (
