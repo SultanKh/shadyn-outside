@@ -385,6 +385,7 @@ function TripFields({
   const [error, setError] = useState<string | null>(null);
   const [dirty, setDirty] = useState(false);
   const [detailsOpen, setDetailsOpen] = useState(creating);
+  const [lang, setLang] = useState<"en" | "ar">("en");
 
   function setField(key: keyof TripDraft, value: string) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -552,7 +553,21 @@ function TripFields({
               />
             </label>
           ) : null}
-          <p className="face-mono text-steel">English</p>
+          <div role="group" aria-label="Language of the text you are editing" className="flex w-fit border border-ivory/40">
+            {(["en", "ar"] as const).map((code) => (
+              <button
+                key={code}
+                type="button"
+                aria-pressed={lang === code}
+                onClick={() => setLang(code)}
+                className={`face-mono px-5 py-2.5 transition-colors ${lang === code ? "bg-ivory text-navy" : "text-mist hover:text-ivory"}`}
+              >
+                {code === "en" ? "English" : "\u0627\u0644\u0639\u0631\u0628\u064a\u0629 (Arabic)"}
+              </button>
+            ))}
+          </div>
+          {lang === "en" ? (
+          <div>
           <TextField label="Destination" value={draft.destination} onChange={(value) => setField("destination", value)} />
           <TextField
             label="Stops, one name each"
@@ -561,7 +576,7 @@ function TripFields({
             multiline
           />
           <p className="mt-2 max-w-[52ch] text-[0.95rem] text-mist">
-            These sit on the trip photo while someone browses, in this order. Eight names at most.
+            These appear in the trip's details when a visitor opens it, in this order. Eight names at most.
           </p>
           <TextField label="Summary" value={draft.summary} onChange={(value) => setField("summary", value)} multiline />
           <TextField
@@ -582,9 +597,10 @@ function TripFields({
             onChange={(value) => setField("specsText", value)}
             multiline
           />
-          <div className="mt-10 border-t border-mist/20 pt-8">
-            <p className="face-mono text-steel">Arabic</p>
-            <p className="mt-2 max-w-[52ch] text-[0.95rem] text-mist">
+          </div>
+          ) : (
+          <div>
+            <p className="mt-4 max-w-[52ch] text-[0.95rem] text-mist">
               Type the Arabic yourself. A blank field keeps the English text when Arabic is selected. Photos above are shared.
             </p>
             <TextField label="Name" value={draft.nameAr} onChange={(value) => setField("nameAr", value)} dir="rtl" />
@@ -632,6 +648,7 @@ function TripFields({
               dir="rtl"
             />
           </div>
+          )}
           {error ? (
             <p role="alert" className="mt-6 border-l-2 border-sand pl-4 text-[0.95rem] text-sand">
               {error}

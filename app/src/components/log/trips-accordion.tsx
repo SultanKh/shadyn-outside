@@ -66,7 +66,6 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
                     route={trip.route}
                     dates={trip.dates}
                     length={trip.specs[0]?.value ?? ""}
-                    stops={trip.stops}
                     shadow={trip.shadow}
                     shadowReach={trip.shadowReach}
                     paused={hoveredId === trip.id}
@@ -91,6 +90,20 @@ export function TripsAccordion({ trips }: { trips: Trip[] }) {
 
                         <p className="face-mono mt-7 text-steel">{t("dates")}</p>
                         <p className="mt-2 text-ivory">{trip.dates}</p>
+
+                        {trip.stops.length ? (
+                          <>
+                            <p className="face-mono mt-7 text-steel">{t("stops")}</p>
+                            <ul className="mt-3 flex flex-wrap gap-2">
+                              {trip.stops.map((stop, index) => (
+                                <li key={`${stop}-${index}`} className="stop-label">
+                                  <span aria-hidden className="stop-label-mark" />
+                                  {stop}
+                                </li>
+                              ))}
+                            </ul>
+                          </>
+                        ) : null}
 
                         <dl className="mt-7 max-w-[280px]">
                           {trip.specs.map((spec) => (
