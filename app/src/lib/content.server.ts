@@ -310,7 +310,7 @@ export async function saveTrip(input: TripInput): Promise<{ ok: true } | { ok: f
     return { ok: false, error: "Keep the stop list to eight names, each under 40 characters." };
   }
 
-  const photos = normalizePhotos(input.photos, 5);
+  const photos = normalizePhotos(input.photos, 15);
   if (photos === null) {
     return { ok: false, error: "Use a site path such as /assets/photo.jpg, or an https link." };
   }

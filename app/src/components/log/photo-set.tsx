@@ -1,6 +1,7 @@
 import { useRef, useState } from "react";
 
 import { uploadAdminImage } from "../../lib/api/media.functions";
+import { PhotoCrop } from "./photo-crop";
 
 export type EditablePhoto = { src: string; alt: string; altAr?: string };
 
@@ -23,23 +24,52 @@ export function PhotoSet({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [draftSrc, setDraftSrc] = useState<string | null>(null);
+  const [cropFiles, setCropFiles] = useState<File[]>([]);
+  const [cropped, setCropped] = useState<Blob[]>([]);
   const previewSrc = draftSrc || photos[0]?.src || "";
+  const cropFile = cropFiles[cropped.length] ?? null;
 
-  async function onFiles(list: FileList | null) {
-    if (!list || pending) return;
-    const files = Array.from(list).filter(isPhoto).slice(0, max);
+  function onFiles(list: FileList | null) {
+    if (!list || pending || cropFiles.length) return;
+    const room = Math.max(0, max - photos.length);
+    const files = Array.from(list)
+      .filter(isPhoto)
+      .slice(0, layout === "strip" ? room : max);
     if (!files.length) {
       setError("Use a jpeg, png, or webp photo.");
       return;
     }
+    setError(null);
+    setCropped([]);
+    setCropFiles(files);
+    if (inputRef.current) inputRef.current.value = "";
+  }
+
+  function cancelCrop() {
+    setCropFiles([]);
+    setCropped([]);
+  }
+
+  async function confirmCrop(blob: Blob) {
+    const next = [...cropped, blob];
+    if (next.length < cropFiles.length) {
+      setCropped(next);
+      return;
+    }
+    setCropFiles([]);
+    setCropped([]);
+    await uploadCropped(next);
+  }
+
+  async function uploadCropped(blobs: Blob[]) {
     setPending(true);
     setError(null);
-    const localUrl = URL.createObjectURL(files[0]);
+    const localUrl = URL.createObjectURL(blobs[0]);
     setDraftSrc(localUrl);
     try {
       const uploaded: EditablePhoto[] = [];
-      for (const file of files) {
-        const dataBase64 = await shrinkToJpeg(file);
+      for (const blob of blobs) {
+        const dataBase64 = await shrinkToJpeg(blob);
         const result = await uploadAdminImage({ data: { dataBase64 } });
         if (!result.ok) {
           setError(result.error);
@@ -57,7 +87,6 @@ export function PhotoSet({
       URL.revokeObjectURL(localUrl);
       setDraftSrc(null);
       setPending(false);
-      if (inputRef.current) inputRef.current.value = "";
     }
   }
 
@@ -138,6 +167,15 @@ export function PhotoSet({
           onChange={(event) => onFiles(event.currentTarget.files)}
         />
         {error ? <p className="mt-3 text-[0.95rem] text-sand">{error}</p> : null}
+        {cropFile ? (
+          <PhotoCrop
+            file={cropFile}
+            index={cropped.length + 1}
+            total={cropFiles.length}
+            onCancel={cancelCrop}
+            onConfirm={confirmCrop}
+          />
+        ) : null}
       </div>
     );
   }
@@ -210,6 +248,15 @@ export function PhotoSet({
         onChange={(event) => onFiles(event.currentTarget.files)}
       />
       {error ? <p className="mt-3 text-[0.95rem] text-sand">{error}</p> : null}
+      {cropFile ? (
+        <PhotoCrop
+          file={cropFile}
+          index={cropped.length + 1}
+          total={cropFiles.length}
+          onCancel={cancelCrop}
+          onConfirm={confirmCrop}
+        />
+      ) : null}
     </div>
   );
 }
@@ -219,7 +266,7 @@ function isPhoto(file: File): boolean {
   return photoName.test(file.name);
 }
 
-async function shrinkToJpeg(file: File): Promise<string> {
+async function shrinkToJpeg(file: Blob): Promise<string> {
   const bitmap = await loadBitmap(file);
   const maxEdge = 1600;
   const scale = Math.min(1, maxEdge / Math.max(bitmap.width, bitmap.height));
@@ -235,7 +282,7 @@ async function shrinkToJpeg(file: File): Promise<string> {
   return blobToBase64(blob);
 }
 
-async function loadBitmap(file: File): Promise<ImageBitmap> {
+async function loadBitmap(file: Blob): Promise<ImageBitmap> {
   try {
     return await createImageBitmap(file);
   } catch {
