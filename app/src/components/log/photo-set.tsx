@@ -169,6 +169,7 @@ export function PhotoSet({
         {error ? <p className="mt-3 text-[0.95rem] text-sand">{error}</p> : null}
         {cropFile ? (
           <PhotoCrop
+            key={`${cropped.length}-${cropFile.name}-${cropFile.lastModified}`}
             file={cropFile}
             index={cropped.length + 1}
             total={cropFiles.length}
@@ -250,6 +251,7 @@ export function PhotoSet({
       {error ? <p className="mt-3 text-[0.95rem] text-sand">{error}</p> : null}
       {cropFile ? (
         <PhotoCrop
+          key={`${cropped.length}-${cropFile.name}-${cropFile.lastModified}`}
           file={cropFile}
           index={cropped.length + 1}
           total={cropFiles.length}

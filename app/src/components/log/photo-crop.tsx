@@ -16,7 +16,7 @@ export function PhotoCrop({
   index: number;
   total: number;
   onCancel: () => void;
-  onConfirm: (blob: Blob) => void;
+  onConfirm: (blob: Blob) => void | Promise<void>;
 }) {
   const imageRef = useRef<HTMLImageElement>(null);
   const drag = useRef<{ handle: Handle; startX: number; startY: number; box: CropBox } | null>(null);
@@ -29,6 +29,7 @@ export function PhotoCrop({
     const url = URL.createObjectURL(file);
     setSrc(url);
     setBox({ x: 0, y: 0, w: 1, h: 1 });
+    setBusy(false);
     setError(null);
     return () => URL.revokeObjectURL(url);
   }, [file]);
@@ -78,7 +79,8 @@ export function PhotoCrop({
     setError(null);
     try {
       const blob = await cropToJpeg(image, box);
-      onConfirm(blob);
+      await onConfirm(blob);
+      setBusy(false);
     } catch {
       setError("That crop did not work. Try the photo once more.");
       setBusy(false);
