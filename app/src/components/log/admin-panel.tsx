@@ -195,7 +195,7 @@ function AdminEditor({
 
         <p className="mt-8 max-w-[58ch] text-mist">
           Edit sits at the top right of a block. A homepage block holds up to three photos, and a trip holds
-          about five. The first photo is the preview.
+          up to 15. The first photo is the preview.
         </p>
         <p className="face-mono mt-4 text-steel">{storageLine(data.storage)}</p>
 
@@ -486,7 +486,7 @@ function TripFields({
           layout="strip"
           preview={false}
           photos={draft.photos.filter((photo) => photo.src)}
-          max={5}
+          max={15}
           onChange={(photos) => {
             setDraft((current) => ({ ...current, photos }));
             setDirty(true);
