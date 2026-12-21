@@ -6,7 +6,7 @@ import type { Locale } from "./i18n";
 // migrations/0002_site_content.sql. Public pages read the database, and fall
 // back to this list only when that database is unreachable.
 
-export const sectionIds = ["hero", "unique", "guide", "memories", "upcoming"] as const;
+export const sectionIds = ["hero", "unique", "guide", "memories", "upcoming", "about"] as const;
 
 export type SectionId = (typeof sectionIds)[number];
 
@@ -170,6 +170,32 @@ export const defaultSections: SiteSection[] = [
     captionSecondaryAr: "",
     ctaLabelAr: "الرحلات القادمة",
     imageAltAr: "",
+  },
+  {
+    id: "about",
+    sortOrder: 5,
+    label: "About",
+    title: "Shadyn",
+    titleSecondary: "",
+    body: "Ten years guiding the Drakensberg escarpment and the Bernese Oberland, first as a porter, now with the map.",
+    kicker: "Max 8 per trip\nWilderness first aid\nCape Town and Interlaken",
+    caption: "He plans every route himself, walks at the back on the climbs, and cooks dinner on a gas burner.",
+    captionSecondary: "",
+    ctaLabel: "See upcoming trips",
+    ctaHref: "/upcoming-trips",
+    imageUrl: "/assets/shadyn-portrait.jpg",
+    imageAlt: "Shadyn beside a trail marker on a windy ridge",
+    videoUrl: "",
+    shadow: 0,
+    shadowReach: 50,
+    titleAr: "Shadyn",
+    titleSecondaryAr: "",
+    bodyAr: "عشر سنوات يقود المسارات على حافة دراكنزبرغ وأوبرلاند البيرني. بدأ حمّالاً، واليوم بيده الخريطة.",
+    kickerAr: "٨ أشخاص كحد أقصى في الرحلة\nإسعاف أولي في البرية\nكيب تاون وإنترلاكن",
+    captionAr: "يخطط كل مسار بنفسه، ويمشي في المؤخرة عند الصعود، ويطبخ العشاء على موقد غاز.",
+    captionSecondaryAr: "",
+    ctaLabelAr: "شاهد الرحلات القادمة",
+    imageAltAr: "Shadyn بجانب علامة مسار على حافة عاصفة",
   },
 ];
 

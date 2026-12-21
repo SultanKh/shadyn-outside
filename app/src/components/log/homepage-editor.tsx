@@ -132,7 +132,7 @@ function HomepageSection({ section, editLocale }: { section: SiteSection; editLo
           videoUrl: draft.videoUrl,
           shadow: draft.shadow,
           shadowReach: draft.shadowReach,
-          photos: photos.slice(0, draft.id === "hero" ? 1 : 3).map((photo) => ({
+          photos: photos.slice(0, draft.id === "hero" || draft.id === "about" ? 1 : 3).map((photo) => ({
             src: photo.src,
             alt: photo.alt,
             altAr: photo.altAr ?? "",
@@ -213,13 +213,17 @@ function PhotoFields({
   onShadow: (level: number) => void;
   onPhotos: (photos: EditablePhoto[]) => void;
 }) {
-  const max = draft.id === "hero" ? 1 : 3;
+  const max = draft.id === "hero" || draft.id === "about" ? 1 : 3;
 
   return (
     <div className="border-b border-mist/25 bg-navy px-[var(--page-gutter)] py-5">
-      <ShadowDrag level={shadow} onChange={onShadow} />
-      <p className="face-mono mt-3 text-steel">Drag the line on the photo up or down to set how high the shade climbs.</p>
-      <div className="mt-5">
+      {draft.id === "about" ? null : (
+        <>
+          <ShadowDrag level={shadow} onChange={onShadow} />
+          <p className="face-mono mt-3 text-steel">Drag the line on the photo up or down to set how high the shade climbs.</p>
+        </>
+      )}
+      <div className={draft.id === "about" ? "" : "mt-5"}>
         <PhotoSet photos={photos} max={max} preview={false} onChange={onPhotos} />
       </div>
     </div>
@@ -250,6 +254,8 @@ function SectionVisual({
       return <MemoriesVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
     case "upcoming":
       return <UpcomingVisual draft={draft} photos={photos} setField={setField} editing={editing} onReach={onReach} />;
+    case "about":
+      return <AboutVisual draft={draft} photos={photos} setField={setField} />;
     default:
       return null;
   }
@@ -530,6 +536,93 @@ function UpcomingVisual({
       </div>
     </section>
   );
+}
+
+function AboutVisual({
+  draft,
+  photos,
+  setField,
+}: {
+  draft: SiteSection;
+  photos: EditablePhoto[];
+  setField: (key: TextKey, value: string) => void;
+}) {
+  const photo = photos[0];
+  const facts = factLines(draft.kicker);
+
+  function setFact(index: number, value: string) {
+    const next = facts.slice();
+    next[index] = value;
+    setField("kicker", next.join("\n"));
+  }
+
+  return (
+    <section className="bg-navy px-[var(--page-gutter)] py-16 md:py-24">
+      <div className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-20">
+        <div className="lg:col-span-5">
+          {photo?.src ? (
+            <img src={photo.src} alt={photo.alt || draft.imageAlt} className="aspect-[4/5] w-full object-cover" />
+          ) : (
+            <div className="grid aspect-[4/5] w-full place-items-center bg-ocean">
+              <span className="face-mono text-mist">No photo yet</span>
+            </div>
+          )}
+        </div>
+        <div className="lg:col-span-7 lg:pt-6">
+          <FitText
+            label="Name"
+            value={draft.title}
+            onChange={(value) => setField("title", value)}
+            singleLine
+            className="face-display w-full text-[clamp(2.4rem,7vw,5rem)] text-ivory"
+          />
+          <FitText
+            label="First paragraph"
+            value={draft.body}
+            onChange={(value) => setField("body", value)}
+            rows={3}
+            className="mt-8 w-full max-w-[52ch] text-mist"
+          />
+          <FitText
+            label="Second paragraph"
+            value={draft.caption}
+            onChange={(value) => setField("caption", value)}
+            rows={3}
+            className="mt-5 w-full max-w-[52ch] text-mist"
+          />
+          <ul className="mt-12 max-w-[420px]">
+            {facts.map((fact, index) => (
+              <li key={index} className="hairline py-4 text-[0.95rem] text-ivory">
+                <FitText
+                  label={`Fact ${index + 1}`}
+                  value={fact}
+                  onChange={(value) => setFact(index, value)}
+                  singleLine
+                  className="w-full text-[0.95rem] text-ivory"
+                />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-12 inline-flex">
+            <FitText
+              label="Link text"
+              value={draft.ctaLabel}
+              onChange={(value) => setField("ctaLabel", value)}
+              singleLine
+              fitWidth
+              className="quiet-link face-mono text-ivory"
+            />
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function factLines(value: string): string[] {
+  const lines = value.split("\n");
+  while (lines.length < 3) lines.push("");
+  return lines.slice(0, 3);
 }
 
 function FitText({

@@ -125,7 +125,7 @@ function hashForView(view: AdminView): string {
 
 function viewNote(view: AdminView): string {
   if (view === "homepage") {
-    return "Each block is the homepage itself. Click a line to change it. Edit, at the right, uploads the photos.";
+    return "Click a line to change it. Edit, at the right, uploads the photo. About is the About page. The other blocks are the homepage.";
   }
   if (view === "footer") {
     return "These are the words in the footer. The links stay put. Switch EN / AR to edit each language.";

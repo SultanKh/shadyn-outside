@@ -183,7 +183,7 @@ export async function saveSection(
 
   const videoUrl = safeAssetUrl(input.videoUrl);
   const ctaHref = safeAssetUrl(input.ctaHref);
-  const photos = normalizePhotos(input.photos, input.id === "hero" ? 1 : 3);
+  const photos = normalizePhotos(input.photos, input.id === "hero" || input.id === "about" ? 1 : 3);
   if (photos === null || videoUrl === null || ctaHref === null) {
     return { ok: false, error: "Use a site path such as /assets/photo.jpg, or an https link." };
   }
